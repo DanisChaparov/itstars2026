@@ -14,24 +14,28 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.mount("/app", StaticFiles(directory="miniapp", html=True), name="miniapp")
 
 CONTESTS = [
-    {"id": "keyboard", "emoji": "⌨️", "name": "Солист на клавиатуре", "desc": "Соревнование по скорости и точности печати на клавиатуре. Побеждает самый быстрый!"},
-    {"id": "sites",    "emoji": "🌐", "name": "Сайты",                 "desc": "Создай крутой сайт на любую тему. Оценивается дизайн, функциональность и идея."},
-    {"id": "quest",    "emoji": "🗺️", "name": "Квест",                 "desc": "Командное приключение с загадками и заданиями по всему фестивалю."},
-    {"id": "projects", "emoji": "💻", "name": "Проекты",               "desc": "Представь свой IT или научный проект. Главное — идея и её реализация."},
-    {"id": "voice",    "emoji": "🎙️", "name": "Озвучка",               "desc": "Озвучь персонажа, трейлер или ролик своим голосом. Покажи актёрский талант!"},
-    {"id": "art",      "emoji": "🖼️", "name": "Художник",              "desc": "Рисунок, цифровой арт или дизайн — любой визуальный жанр приветствуется."},
+    {"id": "media",       "emoji": "📱", "name": "Медиакоммуникации «Удиви!»", "desc": "Создай медиапроект который удивит всех.",              "grades": "5-11 классы"},
+    {"id": "drawing",     "emoji": "🎨", "name": "Компьютерный рисунок",        "desc": "Нарисуй работу в графическом редакторе.",              "grades": "1-11 классы"},
+    {"id": "keyboard",    "emoji": "⌨️", "name": "Соло на клавиатуре",          "desc": "Соревнование по скорости и точности печати.",          "grades": "5-11 классы"},
+    {"id": "voice",       "emoji": "🎙️", "name": "Озвучка мультфильма",         "desc": "Озвучь персонажей мультфильма своим голосом.",         "grades": "1-11 классы"},
+    {"id": "projects",    "emoji": "💻", "name": "Защита проектов",              "desc": "Представь свой IT или научный проект жюри.",           "grades": "1-11 классы"},
+    {"id": "scratch",     "emoji": "🐱", "name": "Программирование Scratch",     "desc": "Создай анимацию или игру в среде Scratch.",            "grades": "1-7 классы"},
+    {"id": "sites",       "emoji": "🌐", "name": "Разработка сайта",             "desc": "Разработай полноценный сайт на любую тему.",           "grades": "7-11 классы"},
+    {"id": "quest",       "emoji": "🗺️", "name": "Олимпиада-квест",              "desc": "Командное приключение с олимпиадными заданиями.",      "grades": "6-9 классы"},
+    {"id": "robo",        "emoji": "🤖", "name": "Робототехника",                "desc": "Собери и запрограммируй робота.",                      "grades": "1-11 классы"},
+    {"id": "interactive", "emoji": "🎮", "name": "Интерактив PRO",               "desc": "Создай интерактивный проект или презентацию.",         "grades": "4-7 классы"},
 ]
 CONTEST_NAMES = [c["name"] for c in CONTESTS]
 
 ACHIEVEMENTS = [
-    {"key": "first_step",  "emoji": "👣", "name": "Первый шаг",           "desc": "Открыл Mini App",              "secret": False},
-    {"key": "registered",  "emoji": "🎫", "name": "Официальный участник", "desc": "Зарегистрировался",            "secret": False},
-    {"key": "early_bird",  "emoji": "🐦", "name": "Ранняя пташка",        "desc": "Один из первых 10 участников", "secret": False},
-    {"key": "multi",       "emoji": "🎯", "name": "Многостаночник",        "desc": "Записался на 3+ конкурса",     "secret": False},
-    {"key": "night_owl",   "emoji": "🦉", "name": "Ночная сова",           "desc": "???",                          "secret": True},
-    {"key": "explorer",    "emoji": "🗺️", "name": "Исследователь",         "desc": "???",                          "secret": True},
-    {"key": "social",      "emoji": "💬", "name": "Свой человек",          "desc": "???",                          "secret": True},
-    {"key": "all_contests","emoji": "⭐", "name": "Звезда фестиваля",      "desc": "Записался на все конкурсы",    "secret": True},
+    {"key": "first_step",   "emoji": "👣", "name": "Первый шаг",           "desc": "Открыл Mini App",              "secret": False},
+    {"key": "registered",   "emoji": "🎫", "name": "Официальный участник", "desc": "Зарегистрировался",            "secret": False},
+    {"key": "early_bird",   "emoji": "🐦", "name": "Ранняя пташка",        "desc": "Один из первых 10 участников", "secret": False},
+    {"key": "multi",        "emoji": "🎯", "name": "Многостаночник",        "desc": "Записался на 3+ конкурса",     "secret": False},
+    {"key": "night_owl",    "emoji": "🦉", "name": "Ночная сова",           "desc": "???",                          "secret": True},
+    {"key": "explorer",     "emoji": "🗺️", "name": "Исследователь",         "desc": "???",                          "secret": True},
+    {"key": "social",       "emoji": "💬", "name": "Свой человек",          "desc": "???",                          "secret": True},
+    {"key": "all_contests", "emoji": "⭐", "name": "Звезда фестиваля",      "desc": "Записался на все конкурсы",    "secret": True},
 ]
 
 def get_db():
@@ -88,8 +92,7 @@ def api_participant(vk_id: str):
     contests = json.loads(row["contests"]) if row["contests"] else []
     return {"registered": True, "vk_id": row["vk_id"], "full_name": row["full_name"],
             "grade": row["grade"], "city": row["city"], "contests": contests,
-            "registered_at": row["registered_at"], "achievements": earned,
-            "achievements_count": len(earned)}
+            "registered_at": row["registered_at"], "achievements": earned}
 
 @app.post("/api/register")
 def api_register(data: RegisterModel):
@@ -110,7 +113,7 @@ def api_register(data: RegisterModel):
     c2.execute("SELECT COUNT(*) FROM participants"); total = c2.fetchone()[0]; conn2.close()
     if total <= 10: give_achievement(data.vk_id, "early_bird")
     if len(data.contests) >= 3: give_achievement(data.vk_id, "multi")
-    if len(data.contests) == 6: give_achievement(data.vk_id, "all_contests")
+    if len(data.contests) == len(CONTESTS): give_achievement(data.vk_id, "all_contests")
     if datetime.now().hour < 5: give_achievement(data.vk_id, "night_owl")
     return {"success": True, "achievements": get_achievements(data.vk_id)}
 
@@ -152,73 +155,57 @@ def api_export():
     ws = wb.active
     ws.title = "Участники IT STARS 2026"
 
-    # Стили
     header_font = Font(bold=True, color="FFFFFF", size=11)
     header_fill = PatternFill("solid", fgColor="0055CC")
-    contest_fill = PatternFill("solid", fgColor="E8F0FE")
     plus_fill = PatternFill("solid", fgColor="EDF5ED")
     minus_fill = PatternFill("solid", fgColor="FFF0F0")
     center = Alignment(horizontal="center", vertical="center")
     thin = Border(
-        left=Side(style="thin", color="D0D8F0"),
-        right=Side(style="thin", color="D0D8F0"),
-        top=Side(style="thin", color="D0D8F0"),
-        bottom=Side(style="thin", color="D0D8F0")
-    )
+        left=Side(style="thin", color="D0D8F0"), right=Side(style="thin", color="D0D8F0"),
+        top=Side(style="thin", color="D0D8F0"), bottom=Side(style="thin", color="D0D8F0"))
 
-    # Заголовки
-    base_cols = ["№", "Имя и Фамилия", "Страна / Город", "Школа / Класс", "Дата регистрации"]
-    headers = base_cols + CONTEST_NAMES
+    base_cols = ["№", "Имя и Фамилия", "Страна / Город", "Класс", "Дата регистрации"]
+    headers = base_cols + [f"{c['emoji']} {c['name']}\n({c['grades']})" for c in CONTESTS]
+
     for col, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=h)
         cell.font = header_font
         cell.fill = header_fill
-        cell.alignment = center
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         cell.border = thin
+    ws.row_dimensions[1].height = 40
 
-    # Данные
     for row_idx, row in enumerate(rows, 2):
         contests = json.loads(row["contests"]) if row["contests"] else []
-        values = [
-            row_idx - 1,
-            row["full_name"],
-            row["city"],
-            row["grade"],
-            row["registered_at"],
-        ]
+        values = [row_idx-1, row["full_name"], row["city"], row["grade"], row["registered_at"]]
         for col, val in enumerate(values, 1):
             cell = ws.cell(row=row_idx, column=col, value=val)
             cell.alignment = center if col != 2 else Alignment(vertical="center")
             cell.border = thin
 
-        # Конкурсы — плюс/минус
-        for c_idx, contest_name in enumerate(CONTEST_NAMES):
+        for c_idx, contest in enumerate(CONTESTS):
             col = len(base_cols) + c_idx + 1
-            participated = contest_name in contests
+            participated = contest["name"] in contests
             cell = ws.cell(row=row_idx, column=col, value="+" if participated else "−")
             cell.alignment = center
             cell.border = thin
             cell.font = Font(bold=True, color="1A7A1A" if participated else "CC0000")
             cell.fill = plus_fill if participated else minus_fill
 
-    # Ширина колонок
     ws.column_dimensions["A"].width = 5
     ws.column_dimensions["B"].width = 25
     ws.column_dimensions["C"].width = 22
-    ws.column_dimensions["D"].width = 18
+    ws.column_dimensions["D"].width = 15
     ws.column_dimensions["E"].width = 18
-    for i in range(len(CONTEST_NAMES)):
-        ws.column_dimensions[get_column_letter(6 + i)].width = 22
-
-    # Заморозить первую строку
+    for i in range(len(CONTESTS)):
+        ws.column_dimensions[get_column_letter(6+i)].width = 20
     ws.freeze_panes = "A2"
 
-    # Итоговая строка
     total_row = len(rows) + 2
     ws.cell(row=total_row, column=1, value="Итого:").font = Font(bold=True)
     ws.cell(row=total_row, column=2, value=f"{len(rows)} участников").font = Font(bold=True)
-    for c_idx, contest_name in enumerate(CONTEST_NAMES):
-        count = sum(1 for row in rows if contest_name in (json.loads(row["contests"]) if row["contests"] else []))
+    for c_idx, contest in enumerate(CONTESTS):
+        count = sum(1 for row in rows if contest["name"] in (json.loads(row["contests"]) if row["contests"] else []))
         col = len(base_cols) + c_idx + 1
         cell = ws.cell(row=total_row, column=col, value=count)
         cell.font = Font(bold=True, color="0055CC")
@@ -234,5 +221,5 @@ if __name__ == "__main__":
     init_db()
     print("✅ Сервер запущен: http://localhost:8000")
     print("📱 Mini App: http://localhost:8000/app")
-    print("📊 Выгрузка Excel: http://localhost:8000/api/export")
+    print("📊 Excel: http://localhost:8000/api/export")
     uvicorn.run(app, host="0.0.0.0", port=8000)
