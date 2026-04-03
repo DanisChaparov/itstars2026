@@ -135,25 +135,29 @@ def handle_message(vk, user_id, text):
 
     if state == "reg_name":
         if len(text) < 3: send(vk, user_id, "⚠️ Слишком короткое. Напиши полностью:"); return
-        set_state(user_id, "reg_grade", text)
-        send(vk, user_id, f"✅ Имя: {text}\n\nШаг 2/4 — Класс:\n(например: 10 класс)"); return
+        set_state(user_id, "reg_school", text)
+        send(vk, user_id, f"✅ Имя: {text}\n\nШаг 2/5 — Напиши название школы:\n(например: Школа №1, г. Алматы)"); return
+
+    if state == "reg_school":
+        set_state(user_id, "reg_grade", f"{data}|{text}")
+        send(vk, user_id, f"✅ Школа: {text}\n\nШаг 3/5 — Класс:\n(например: 10 класс)"); return
 
     if state == "reg_grade":
         set_state(user_id, "reg_city", f"{data}|{text}")
-        send(vk, user_id, f"✅ Класс: {text}\n\nШаг 3/4 — Страна и город:\n(например: Казахстан, Алматы)"); return
+        send(vk, user_id, f"✅ Класс: {text}\n\nШаг 4/5 — Страна и город:\n(например: Казахстан, Алматы)"); return
 
     if state == "reg_city":
         parts = data.split("|")
-        set_state(user_id, "reg_contest", f"{parts[0]}|{parts[1]}|{text}|")
+        set_state(user_id, "reg_contest", f"{parts[0]}|{parts[1]}|{parts[2]}|{text}|")
         send(vk, user_id,
-            f"✅ Город: {text}\n\nШаг 4/4 — Выбери конкурсы 👇\n"
+            f"✅ Город: {text}\n\nШаг 5/5 — Выбери конкурсы 👇\n"
             f"Можно несколько! Нажимай на конкурс чтобы отметить, потом «✔️ Готово»",
             contest_keyboard([])); return
 
     if state == "reg_contest":
         parts = data.split("|")
-        full_name, grade, city = parts[0], parts[1], parts[2]
-        selected_raw = parts[3] if len(parts) > 3 else ""
+        full_name, school, grade, city = parts[0], parts[1], parts[2], parts[3]
+        selected_raw = parts[4] if len(parts) > 4 else ""
         selected = [s for s in selected_raw.split(";;") if s]
 
         if text == "❌ Отмена":
@@ -169,7 +173,7 @@ def handle_message(vk, user_id, text):
                 send(vk, user_id,
                     f"🎉 Регистрация подтверждена!\n\n"
                     f"⭐ IT STARS 2026\n\n"
-                    f"👤 {full_name}\n🏫 {grade}\n🌍 {city}\n"
+                    f"👤 {full_name}\n🏫 {school}\n📚 {grade}\n🌍 {city}\n"
                     f"🏆 Конкурсы:\n{contests_text}\n\nДо встречи на фестивале! 🚀",
                     main_keyboard(True))
             else:
@@ -181,7 +185,7 @@ def handle_message(vk, user_id, text):
         if clean_text in CONTESTS:
             if clean_text in selected: selected.remove(clean_text)
             else: selected.append(clean_text)
-            new_data = f"{full_name}|{grade}|{city}|{';;'.join(selected)}"
+            new_data = f"{full_name}|{school}|{grade}|{city}|{';;'.join(selected)}"
             set_state(user_id, "reg_contest", new_data)
             selected_text = ", ".join([c.split(" (")[0] for c in selected]) if selected else "пока ничего"
             send(vk, user_id, f"Выбрано: {selected_text}\n\nПродолжай или нажми «✔️ Готово»", contest_keyboard(selected))

@@ -229,6 +229,10 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
           <input id="f-name" placeholder="Иван Иванов" type="text">
         </div>
         <div class="field">
+          <div class="field-label">Школа / Учебное заведение</div>
+          <input id="f-school" placeholder="Школа №1, г. Алматы">
+        </div>
+        <div class="field">
           <div class="field-label">Класс / Курс</div>
           <input id="f-grade" placeholder="10 класс">
         </div>
@@ -380,12 +384,14 @@ function renderHome() {
     if (!data) return;
     document.getElementById('hero-count').textContent = data.total;
     document.getElementById('stat-total').textContent = data.total;
+    document.getElementById('stat-contests').textContent = contests.length || 10;
     const hc = document.getElementById('home-contests');
     hc.innerHTML = contests.map(c => {
       const cnt = (data.by_contest.find(x => x.name === c.name) || {count:0}).count;
       return `<div class="contest-card" onclick="goTab('contests')">
         <div class="cc-emoji">${c.emoji}</div>
         <div class="cc-name">${c.name}</div>
+        <div class="cc-count" style="color:var(--text3);font-size:10px">${c.grades}</div>
         <div class="cc-count">${cnt} уч.</div>
       </div>`;
     }).join('');
@@ -400,6 +406,7 @@ function renderContests() {
     <div class="contest-detail">
       <div class="cd-emoji">${c.emoji}</div>
       <div class="cd-name">${c.name}</div>
+      <div class="cd-count">${c.grades}</div>
       <div class="cd-desc">${c.desc}</div>
     </div>
   `).join('');
@@ -519,13 +526,14 @@ function toggleContest(id, name) {
 
 async function submitReg() {
   const name = document.getElementById('f-name').value.trim();
+  const school = document.getElementById('f-school').value.trim();
   const grade = document.getElementById('f-grade').value.trim();
   const city = document.getElementById('f-city').value.trim();
-  if (!name || !grade || !city) { showToast('⚠️', 'Заполни все поля!'); return; }
+  if (!name || !school || !grade || !city) { showToast('⚠️', 'Заполни все поля!'); return; }
   if (selectedContests.size === 0) { showToast('⚠️', 'Выбери хотя бы один конкурс!'); return; }
 
   const data = await api('/register', 'POST', {
-    vk_id: VK_ID, full_name: name, grade, city,
+    vk_id: VK_ID, full_name: name, school, grade, city,
     contests: Array.from(selectedContests)
   });
 
@@ -541,6 +549,7 @@ async function submitReg() {
   document.getElementById('success-title').textContent = `${name.split(' ')[0]}, ты участник! 🎉`;
   document.getElementById('success-card').innerHTML = `
     <div class="sc-row"><span class="sc-label">Имя</span><span class="sc-val">${name}</span></div>
+    <div class="sc-row"><span class="sc-label">Школа</span><span class="sc-val">${school}</span></div>
     <div class="sc-row"><span class="sc-label">Класс</span><span class="sc-val">${grade}</span></div>
     <div class="sc-row"><span class="sc-label">Город</span><span class="sc-val">${city}</span></div>
     <div class="sc-row"><span class="sc-label">Конкурсы</span><span class="sc-val">${contestText}</span></div>

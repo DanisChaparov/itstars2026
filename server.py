@@ -47,12 +47,17 @@ def init_db():
     conn = get_db(); c = conn.cursor()
     c.execute("""CREATE TABLE IF NOT EXISTS participants (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        vk_id TEXT UNIQUE, full_name TEXT, grade TEXT,
-        city TEXT, contests TEXT, registered_at TEXT)""")
+        vk_id TEXT UNIQUE, full_name TEXT, school TEXT,
+        grade TEXT, city TEXT, contests TEXT, registered_at TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS achievements (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vk_id TEXT, achievement_key TEXT, earned_at TEXT,
         UNIQUE(vk_id, achievement_key))""")
+    # Добавить колонку school если её нет (для старых баз)
+    try:
+        c.execute("ALTER TABLE participants ADD COLUMN school TEXT DEFAULT ''")
+        conn.commit()
+    except: pass
     conn.commit(); conn.close()
 
 def give_achievement(vk_id, key):
@@ -71,7 +76,7 @@ def get_achievements(vk_id):
     return [r[0] for r in rows]
 
 class RegisterModel(BaseModel):
-    vk_id: str; full_name: str; grade: str; city: str; contests: List[str]
+    vk_id: str; full_name: str; school: str; grade: str; city: str; contests: List[str]
 
 class AchievementModel(BaseModel):
     vk_id: str; key: str
@@ -91,6 +96,7 @@ def api_participant(vk_id: str):
     earned = get_achievements(vk_id)
     contests = json.loads(row["contests"]) if row["contests"] else []
     return {"registered": True, "vk_id": row["vk_id"], "full_name": row["full_name"],
+            "school": row["school"] if "school" in row.keys() else "",
             "grade": row["grade"], "city": row["city"], "contests": contests,
             "registered_at": row["registered_at"], "achievements": earned}
 
@@ -98,9 +104,9 @@ def api_participant(vk_id: str):
 def api_register(data: RegisterModel):
     conn = get_db(); c = conn.cursor()
     try:
-        c.execute("""INSERT INTO participants (vk_id,full_name,grade,city,contests,registered_at)
-                     VALUES (?,?,?,?,?,?)""",
-                  (data.vk_id, data.full_name, data.grade, data.city,
+        c.execute("""INSERT INTO participants (vk_id,full_name,school,grade,city,contests,registered_at)
+                     VALUES (?,?,?,?,?,?,?)""",
+                  (data.vk_id, data.full_name, data.school, data.grade, data.city,
                    json.dumps(data.contests, ensure_ascii=False),
                    datetime.now().strftime("%d.%m.%Y %H:%M")))
         conn.commit()
@@ -139,11 +145,27 @@ def api_stats():
     for r in c.fetchall():
         contests = json.loads(r["contests"]) if r["contests"] else []
         participants.append({"vk_id": r["vk_id"], "full_name": r["full_name"],
+            "school": r["school"] if "school" in r.keys() else "",
             "grade": r["grade"], "city": r["city"], "contests": contests,
             "registered_at": r["registered_at"]})
     conn.close()
-    by_contest = [{"name": k, "count": v} for k, v in sorted(contest_counts.items(), key=lambda x: x[1], reverse=True)]
+    # Сортируем по всем конкурсам из CONTESTS чтобы ничего не обрезалось
+    by_contest = []
+    for contest in CONTESTS:
+        count = contest_counts.get(contest["name"], 0)
+        by_contest.append({"name": contest["name"], "emoji": contest["emoji"],
+                           "grades": contest["grades"], "count": count})
     return {"total": total, "by_contest": by_contest, "by_city": by_city, "participants": participants}
+
+@app.get("/api/reset")
+def api_reset(key: str = ""):
+    if key != "itstars2026admin":
+        raise HTTPException(status_code=403, detail="Forbidden")
+    conn = get_db(); c = conn.cursor()
+    c.execute("DELETE FROM participants")
+    c.execute("DELETE FROM achievements")
+    conn.commit(); conn.close()
+    return {"success": True, "message": "База данных очищена"}
 
 @app.get("/api/export")
 def api_export():
@@ -159,46 +181,48 @@ def api_export():
     header_fill = PatternFill("solid", fgColor="0055CC")
     plus_fill = PatternFill("solid", fgColor="EDF5ED")
     minus_fill = PatternFill("solid", fgColor="FFF0F0")
-    center = Alignment(horizontal="center", vertical="center")
+    center = Alignment(horizontal="center", vertical="center", wrap_text=True)
     thin = Border(
         left=Side(style="thin", color="D0D8F0"), right=Side(style="thin", color="D0D8F0"),
         top=Side(style="thin", color="D0D8F0"), bottom=Side(style="thin", color="D0D8F0"))
 
-    base_cols = ["№", "Имя и Фамилия", "Страна / Город", "Класс", "Дата регистрации"]
+    base_cols = ["№", "Имя и Фамилия", "Школа", "Класс", "Страна / Город", "Дата регистрации"]
     headers = base_cols + [f"{c['emoji']} {c['name']}\n({c['grades']})" for c in CONTESTS]
 
     for col, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=h)
         cell.font = header_font
         cell.fill = header_fill
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.alignment = center
         cell.border = thin
-    ws.row_dimensions[1].height = 40
+    ws.row_dimensions[1].height = 50
 
     for row_idx, row in enumerate(rows, 2):
         contests = json.loads(row["contests"]) if row["contests"] else []
-        values = [row_idx-1, row["full_name"], row["city"], row["grade"], row["registered_at"]]
+        school = row["school"] if "school" in row.keys() else ""
+        values = [row_idx-1, row["full_name"], school, row["grade"], row["city"], row["registered_at"]]
         for col, val in enumerate(values, 1):
             cell = ws.cell(row=row_idx, column=col, value=val)
-            cell.alignment = center if col != 2 else Alignment(vertical="center")
+            cell.alignment = Alignment(horizontal="center" if col != 2 else "left", vertical="center")
             cell.border = thin
 
         for c_idx, contest in enumerate(CONTESTS):
             col = len(base_cols) + c_idx + 1
             participated = contest["name"] in contests
             cell = ws.cell(row=row_idx, column=col, value="+" if participated else "−")
-            cell.alignment = center
+            cell.alignment = Alignment(horizontal="center", vertical="center")
             cell.border = thin
             cell.font = Font(bold=True, color="1A7A1A" if participated else "CC0000")
             cell.fill = plus_fill if participated else minus_fill
 
     ws.column_dimensions["A"].width = 5
     ws.column_dimensions["B"].width = 25
-    ws.column_dimensions["C"].width = 22
-    ws.column_dimensions["D"].width = 15
-    ws.column_dimensions["E"].width = 18
+    ws.column_dimensions["C"].width = 25
+    ws.column_dimensions["D"].width = 12
+    ws.column_dimensions["E"].width = 22
+    ws.column_dimensions["F"].width = 18
     for i in range(len(CONTESTS)):
-        ws.column_dimensions[get_column_letter(6+i)].width = 20
+        ws.column_dimensions[get_column_letter(7+i)].width = 18
     ws.freeze_panes = "A2"
 
     total_row = len(rows) + 2
@@ -209,7 +233,7 @@ def api_export():
         col = len(base_cols) + c_idx + 1
         cell = ws.cell(row=total_row, column=col, value=count)
         cell.font = Font(bold=True, color="0055CC")
-        cell.alignment = center
+        cell.alignment = Alignment(horizontal="center", vertical="center")
 
     path = "participants_export.xlsx"
     wb.save(path)
