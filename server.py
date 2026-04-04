@@ -166,6 +166,18 @@ def api_stats():
                            "grades": contest["grades"], "count": count})
     return {"total": total, "by_contest": by_contest, "by_city": by_city, "participants": participants}
 
+@app.get("/api/migrate")
+def api_migrate():
+    conn = get_db(); c = conn.cursor()
+    try:
+        c.execute("ALTER TABLE participants ADD COLUMN school TEXT DEFAULT ''")
+        conn.commit()
+        return {"success": True, "message": "Колонка school добавлена"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
+    finally:
+        conn.close()
+
 @app.get("/api/reset")
 def api_reset(key: str = ""):
     if key != "itstars2026admin":
