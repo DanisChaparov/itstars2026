@@ -76,14 +76,18 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 .section-title { font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 16px 8px; }
 
 /* Contest cards scroll */
-.contest-scroll { display: flex; gap: 10px; padding: 0 12px 4px; overflow-x: auto; scrollbar-width: none; }
-.contest-scroll::-webkit-scrollbar { display: none; }
-.contest-card { background: var(--white); border-radius: 12px; padding: 14px; min-width: 120px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s; border: 2px solid transparent; }
+.contest-scroll-wrap { position: relative; padding: 0 12px 4px; }
+.contest-scroll { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-bottom: 8px; }
+.contest-scroll::-webkit-scrollbar { height: 3px; }
+.contest-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.contest-scroll-hint { font-size: 11px; color: var(--text3); text-align: center; padding: 2px 0 6px; }
+.contest-card { background: var(--white); border-radius: 12px; padding: 12px; min-width: 140px; max-width: 140px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s; border: 2px solid transparent; }
 .contest-card:active { transform: scale(0.95); }
 .contest-card.selected { border-color: var(--blue); background: var(--blue-light); }
-.cc-emoji { font-size: 28px; margin-bottom: 6px; }
-.cc-name { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.3; }
-.cc-count { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.cc-emoji { font-size: 24px; margin-bottom: 5px; }
+.cc-name { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.cc-grades { font-size: 10px; color: var(--blue); font-weight: 600; margin-top: 3px; }
+.cc-count { font-size: 10px; color: var(--text3); margin-top: 2px; }
 
 /* Achievement progress */
 .ach-progress { background: var(--white); border-radius: 12px; margin: 0 12px; padding: 14px; cursor: pointer; }
@@ -102,13 +106,15 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 .info-box { background: var(--blue-light); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--blue); font-weight: 500; }
 
 /* Contest picker */
-.contest-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.cp-item { background: var(--white); border-radius: 12px; padding: 12px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 8px; }
-.cp-item:active { transform: scale(0.97); }
+.contest-picker { display: flex; flex-direction: column; gap: 8px; }
+.cp-item { background: var(--white); border-radius: 12px; padding: 12px 14px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 10px; }
+.cp-item:active { transform: scale(0.98); }
 .cp-item.selected { border-color: var(--blue); background: var(--blue-light); }
-.cp-emoji { font-size: 20px; flex-shrink: 0; }
-.cp-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; }
-.cp-check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+.cp-item.disabled { opacity: 0.35; pointer-events: none; }
+.cp-emoji { font-size: 22px; flex-shrink: 0; }
+.cp-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; flex: 1; }
+.cp-grades { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.cp-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
 .cp-item.selected .cp-check { background: var(--blue); border-color: var(--blue); color: white; }
 
 /* Profile */
@@ -209,7 +215,10 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
         <div class="stat-card"><div class="stat-num">🌍</div><div class="stat-label">международный</div></div>
       </div>
       <div class="section-title">Конкурсы</div>
-      <div class="contest-scroll" id="home-contests"></div>
+      <div class="contest-scroll-wrap">
+        <div class="contest-scroll" id="home-contests"></div>
+        <div class="contest-scroll-hint">← свайп →</div>
+      </div>
       <div class="section-title">Мои достижения</div>
       <div class="ach-progress" onclick="goTab('achievements')">
         <div class="ach-progress-header">
@@ -297,19 +306,35 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 
 <script>
 const API = window.location.origin + '/api';
-let VK_ID = 'demo_' + Math.random().toString(36).substr(2,8);
+let VK_ID = null;
 let userData = null;
 let contests = [];
 let achievements = [];
 let earnedAch = new Set();
 let selectedContests = new Set();
 
-// Try VK Bridge
-try {
-  if (window.vkBridge) {
-    vkBridge.send('VKWebAppGetUserInfo').then(u => { VK_ID = String(u.id); init(); });
-  } else { init(); }
-} catch(e) { init(); }
+// Получаем VK ID
+async function getVkId() {
+  try {
+    if (window.vkBridge) {
+      const u = await vkBridge.send('VKWebAppGetUserInfo');
+      return String(u.id);
+    }
+  } catch(e) {}
+  // Fallback — стабильный ID для теста (не случайный!)
+  let id = localStorage.getItem('itstars_test_id');
+  if (!id) {
+    id = 'test_' + Date.now();
+    localStorage.setItem('itstars_test_id', id);
+  }
+  return id;
+}
+
+async function start() {
+  VK_ID = await getVkId();
+  await init();
+}
+start();
 
 async function init() {
   await loadContests();
@@ -372,6 +397,9 @@ function goReg() {
   document.querySelectorAll('.screen').forEach(s => { s.classList.add('hidden'); s.classList.remove('slide-left'); });
   document.getElementById('s-reg').classList.remove('hidden');
   buildContestPicker();
+  // Обновляем picker когда меняется класс
+  const gradeInput = document.getElementById('f-grade');
+  gradeInput.oninput = () => buildContestPicker();
 }
 
 // Render home
@@ -391,7 +419,7 @@ function renderHome() {
       return `<div class="contest-card" onclick="goTab('contests')">
         <div class="cc-emoji">${c.emoji}</div>
         <div class="cc-name">${c.name}</div>
-        <div class="cc-count" style="color:var(--text3);font-size:10px">${c.grades}</div>
+        <div class="cc-grades">${c.grades}</div>
         <div class="cc-count">${cnt} уч.</div>
       </div>`;
     }).join('');
@@ -417,14 +445,15 @@ function renderAchievements() {
   const list = document.getElementById('ach-list');
   list.innerHTML = achievements.map(a => {
     const earned = earnedAch.has(a.key);
-    const cls = earned ? 'ach-earned' : 'ach-locked';
+    const showSecret = a.secret && !earned;
     const badgeCls = earned ? 'ab-done' : (a.secret ? 'ab-secret' : 'ab-lock');
     const badgeText = earned ? 'Получено' : (a.secret ? 'Секрет' : 'Не получено');
-    const name = a.secret && !earned ? '???' : a.name;
-    const desc = a.secret && !earned ? 'Скрытое достижение' : a.desc;
-    const emoji = a.secret && !earned ? '❓' : a.emoji;
+    const name = showSecret ? '???' : a.name;
+    const desc = showSecret ? 'Скрытое достижение — заработай чтобы узнать' : a.desc;
+    const emoji = showSecret ? '❓' : a.emoji;
+    const circleCls = earned ? 'ach-earned' : 'ach-locked';
     return `<div class="ach-item">
-      <div class="ach-circle ${cls}">${emoji}</div>
+      <div class="ach-circle ${circleCls}">${emoji}</div>
       <div style="flex:1"><div class="ach-name">${name}</div><div class="ach-desc">${desc}</div></div>
       <span class="ach-badge ${badgeCls}">${badgeText}</span>
     </div>`;
@@ -501,15 +530,36 @@ async function renderProfile() {
 }
 
 // Registration form
+function parseGrade(gradeStr) {
+  const match = gradeStr.match(/(\d+)/);
+  return match ? parseInt(match[1]) : null;
+}
+
+function isContestAvailable(contest, gradeStr) {
+  const grade = parseGrade(gradeStr);
+  if (!grade) return true;
+  const match = contest.grades.match(/(\d+)-(\d+)/);
+  if (!match) return true;
+  const min = parseInt(match[1]), max = parseInt(match[2]);
+  return grade >= min && grade <= max;
+}
+
 function buildContestPicker() {
+  const gradeStr = document.getElementById('f-grade').value.trim();
   const el = document.getElementById('contest-picker');
-  el.innerHTML = contests.map(c => `
-    <div class="cp-item" id="cp-${c.id}" onclick="toggleContest('${c.id}','${c.name}')">
+  el.innerHTML = contests.map(c => {
+    const available = isContestAvailable(c, gradeStr);
+    const isSelected = selectedContests.has(c.name);
+    return `<div class="cp-item${isSelected ? ' selected' : ''}${!available ? ' disabled' : ''}" 
+      id="cp-${c.id}" onclick="toggleContest('${c.id}','${c.name}')">
       <div class="cp-emoji">${c.emoji}</div>
-      <div class="cp-name">${c.name}</div>
-      <div class="cp-check" id="chk-${c.id}"></div>
-    </div>
-  `).join('');
+      <div style="flex:1">
+        <div class="cp-name">${c.name}</div>
+        <div class="cp-grades">${c.grades}${!available ? ' — недоступно для вашего класса' : ''}</div>
+      </div>
+      <div class="cp-check" id="chk-${c.id}">${isSelected ? '✓' : ''}</div>
+    </div>`;
+  }).join('');
 }
 
 function toggleContest(id, name) {
