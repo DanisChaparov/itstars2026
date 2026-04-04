@@ -45,19 +45,28 @@ def get_db():
 
 def init_db():
     conn = get_db(); c = conn.cursor()
-    c.execute("""CREATE TABLE IF NOT EXISTS participants (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        vk_id TEXT UNIQUE, full_name TEXT, school TEXT,
-        grade TEXT, city TEXT, contests TEXT, registered_at TEXT)""")
+    # Проверяем есть ли колонка school
+    c.execute("PRAGMA table_info(participants)")
+    cols = [row[1] for row in c.fetchall()]
+    if cols and 'school' not in cols:
+        # Пересоздаём таблицу с новой структурой
+        c.execute("ALTER TABLE participants RENAME TO participants_old")
+        c.execute("""CREATE TABLE participants (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vk_id TEXT UNIQUE, full_name TEXT, school TEXT DEFAULT '',
+            grade TEXT, city TEXT, contests TEXT, registered_at TEXT)""")
+        c.execute("""INSERT INTO participants (vk_id,full_name,school,grade,city,contests,registered_at)
+            SELECT vk_id,full_name,'',grade,city,contests,registered_at FROM participants_old""")
+        c.execute("DROP TABLE participants_old")
+    else:
+        c.execute("""CREATE TABLE IF NOT EXISTS participants (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            vk_id TEXT UNIQUE, full_name TEXT, school TEXT DEFAULT '',
+            grade TEXT, city TEXT, contests TEXT, registered_at TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS achievements (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vk_id TEXT, achievement_key TEXT, earned_at TEXT,
         UNIQUE(vk_id, achievement_key))""")
-    # Добавить колонку school если её нет (для старых баз)
-    try:
-        c.execute("ALTER TABLE participants ADD COLUMN school TEXT DEFAULT ''")
-        conn.commit()
-    except: pass
     conn.commit(); conn.close()
 
 def give_achievement(vk_id, key):
