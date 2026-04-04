@@ -191,11 +191,12 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 </head>
 <body>
 <div class="app">
-  <div class="header">
+  <div class="header" id="main-header">
+    <div id="back-btn" onclick="goBack()" style="display:none;cursor:pointer;padding:4px 8px 4px 0;font-size:20px;color:var(--blue)">‹</div>
     <div class="header-icon">⭐</div>
     <div>
-      <div class="header-title">IT STARS 2026</div>
-      <div class="header-sub">Международный фестиваль</div>
+      <div class="header-title" id="header-title">IT STARS 2026</div>
+      <div class="header-sub" id="header-sub">Международный фестиваль</div>
     </div>
   </div>
 
@@ -217,7 +218,9 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
       <div class="section-title">Конкурсы</div>
       <div class="contest-scroll-wrap">
         <div class="contest-scroll" id="home-contests"></div>
-        <div class="contest-scroll-hint">← свайп →</div>
+        <input type="range" min="0" max="100" value="0" id="contest-range"
+          style="width:calc(100% - 24px);margin:4px 12px 0;accent-color:var(--blue)"
+          oninput="syncScroll(this.value)">
       </div>
       <div class="section-title">Мои достижения</div>
       <div class="ach-progress" onclick="goTab('achievements')">
@@ -345,6 +348,7 @@ async function init() {
   renderAchievements();
   renderProfile();
   giveAch('first_step');
+  setTimeout(initScrollSync, 1000);
 }
 
 async function api(path, method='GET', body=null) {
@@ -381,15 +385,56 @@ async function loadStats() {
 // Navigation
 let currentTab = 'home';
 
+let tabHistory = ['home'];
+
 function goTab(tab) {
+  const prev = tabHistory[tabHistory.length - 1];
+  if (prev !== tab) tabHistory.push(tab);
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById('s-' + tab).classList.remove('hidden');
-  document.getElementById('tab-' + tab).classList.add('active');
+  const tabEl = document.getElementById('tab-' + tab);
+  if (tabEl) tabEl.classList.add('active');
   currentTab = tab;
+
+  // Кнопка назад
+  const backBtn = document.getElementById('back-btn');
+  const titles = {home:'IT STARS 2026', contests:'Конкурсы', achievements:'Достижения', profile:'Профиль', reg:'Регистрация', success:'Готово!'};
+  const subs = {home:'Международный фестиваль', contests:'Все конкурсы', achievements:'Твои бейджи', profile:'Личный кабинет', reg:'Заполни форму', success:'Регистрация подтверждена'};
+  document.getElementById('header-title').textContent = titles[tab] || 'IT STARS 2026';
+  document.getElementById('header-sub').textContent = subs[tab] || '';
+  backBtn.style.display = tabHistory.length > 1 ? 'block' : 'none';
+
   if (tab === 'profile') renderProfile();
   if (tab === 'achievements') renderAchievements();
   if (tab === 'home') renderHome();
+}
+
+function goBack() {
+  if (tabHistory.length > 1) {
+    tabHistory.pop();
+    const prev = tabHistory[tabHistory.length - 1];
+    tabHistory.pop(); // goTab добавит снова
+    goTab(prev);
+  }
+}
+
+function syncScroll(val) {
+  const el = document.getElementById('home-contests');
+  if (!el) return;
+  const maxScroll = el.scrollWidth - el.clientWidth;
+  el.scrollLeft = (val / 100) * maxScroll;
+}
+
+// Синхронизируем ползунок при скролле
+function initScrollSync() {
+  const el = document.getElementById('home-contests');
+  const range = document.getElementById('contest-range');
+  if (!el || !range) return;
+  el.addEventListener('scroll', () => {
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll > 0) range.value = (el.scrollLeft / maxScroll) * 100;
+  });
 }
 
 function goReg() {
