@@ -103,6 +103,11 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 .field-label { font-size: 12px; font-weight: 700; color: var(--text2); padding: 10px 14px 4px; }
 .field input { width: 100%; border: none; outline: none; font-size: 15px; font-family: var(--font); color: var(--text); padding: 0 14px 12px; background: transparent; }
 .field input::placeholder { color: var(--text3); }
+.field-hint { font-size: 11px; color: var(--text3); padding: 3px 14px 8px; }
+.field-hint.error { color: var(--red); }
+.field-hint.ok { color: var(--green); }
+.field.invalid input { border-bottom: 2px solid var(--red); }
+.field.valid input { border-bottom: 2px solid var(--green); }
 .info-box { background: var(--blue-light); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--blue); font-weight: 500; }
 
 /* Contest picker */
@@ -273,23 +278,36 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
     <!-- REGISTRATION -->
     <div class="screen hidden" id="s-reg">
       <div class="form-wrap">
-        <div class="info-box">✓ Заполни все поля честно — данные проверяются</div>
+        <div class="info-box">📋 Заполняй внимательно — данные пойдут в официальный список участников</div>
+
         <div class="field">
           <div class="field-label">Имя и Фамилия</div>
-          <input id="f-name" placeholder="Иван Иванов" type="text" maxlength="50">
+          <input id="f-name" placeholder="Например: Иван Иванов" type="text" maxlength="50"
+            oninput="validateField(this, validateName)">
+          <div class="field-hint" id="hint-name">Только буквы, минимум 2 слова</div>
         </div>
+
         <div class="field">
           <div class="field-label">Страна и город</div>
-          <input id="f-city" placeholder="Казахстан, Алматы" maxlength="50">
+          <input id="f-city" placeholder="Страна, Город (через запятую)" maxlength="50"
+            oninput="validateField(this, validateCity)">
+          <div class="field-hint" id="hint-city">Только буквы и запятая</div>
         </div>
+
         <div class="field">
           <div class="field-label">Школа / Учебное заведение</div>
-          <input id="f-school" placeholder="Школа №1 или Гимназия №5" maxlength="60">
+          <input id="f-school" placeholder="Например: Школа №1 или Гимназия №5" maxlength="60"
+            oninput="validateField(this, validateSchool)">
+          <div class="field-hint" id="hint-school">Укажи номер школы</div>
         </div>
+
         <div class="field">
-          <div class="field-label">Класс (цифра от 1 до 11)</div>
-          <input id="f-grade" placeholder="10" type="text" inputmode="numeric" maxlength="2">
+          <div class="field-label">Класс</div>
+          <input id="f-grade" placeholder="Например: 10" type="text" inputmode="numeric" maxlength="2"
+            oninput="validateField(this, validateGrade); buildContestPicker()">
+          <div class="field-hint" id="hint-grade">Только цифра от 1 до 11</div>
         </div>
+
         <div class="section-title" style="padding:8px 0 8px">Конкурсы — можно несколько</div>
         <div class="contest-picker" id="contest-picker"></div>
         <button class="btn btn-blue" onclick="submitReg()">Зарегистрироваться</button>
@@ -710,7 +728,57 @@ async function renderProfile() {
 }
 
 // Registration form
-function parseGrade(gradeStr) {
+// ─── Валидация полей ──────────────────────────────────────────────────────────
+function validateName(val) {
+  if (!val) return {ok: false, msg: "Введи имя и фамилию"};
+  // Только буквы, пробелы, дефис
+  if (!/^[a-zA-ZА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІіЎўҲҳ\s\-]+$/.test(val))
+    return {ok: false, msg: "Только буквы и пробел"};
+  const words = val.trim().split(/\s+/).filter(w => w.length >= 2);
+  if (words.length < 2) return {ok: false, msg: "Введи имя и фамилию (2 слова)"};
+  return {ok: true, msg: "✓ Отлично"};
+}
+
+function validateCity(val) {
+  if (!val) return {ok: false, msg: "Введи страну и город"};
+  if (!/^[a-zA-ZА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІіЎўҲҳ\s\-,\.]+$/.test(val))
+    return {ok: false, msg: "Только буквы, пробел и запятая"};
+  if (val.trim().length < 2) return {ok: false, msg: "Слишком коротко"};
+  return {ok: true, msg: "✓ Отлично"};
+}
+
+function validateSchool(val) {
+  if (!val || val.trim().length < 3) return {ok: false, msg: "Введи название школы"};
+  const hasNum = /\d/.test(val);
+  const hasKeyword = /школа|гимназия|лицей|колледж|мектеп|нис|бил|академия|центр|училище/i.test(val);
+  if (!hasNum && !hasKeyword)
+    return {ok: false, msg: "Укажи тип и номер: Школа №1, Гимназия №5..."};
+  return {ok: true, msg: "✓ Отлично"};
+}
+
+function validateGrade(val) {
+  if (!val) return {ok: false, msg: "Введи класс"};
+  const n = parseInt(val);
+  if (isNaN(n) || n < 1 || n > 11) return {ok: false, msg: "Только цифра от 1 до 11"};
+  return {ok: true, msg: "✓ Класс " + n};
+}
+
+function validateField(input, fn) {
+  const val = input.value.trim();
+  const result = fn(val);
+  const field = input.closest('.field');
+  const hintId = 'hint-' + input.id.replace('f-', '');
+  const hint = document.getElementById(hintId);
+  if (hint) {
+    hint.textContent = result.msg;
+    hint.className = 'field-hint ' + (result.ok ? 'ok' : (val ? 'error' : ''));
+  }
+  if (field) {
+    field.classList.toggle('invalid', !result.ok && val.length > 0);
+    field.classList.toggle('valid', result.ok);
+  }
+  return result.ok;
+}
   const match = gradeStr.match(/(\d+)/);
   return match ? parseInt(match[1]) : null;
 }
@@ -760,39 +828,35 @@ async function submitReg() {
   const school = document.getElementById('f-school').value.trim();
   const grade = document.getElementById('f-grade').value.trim();
 
-  // Клиентская валидация
-  if (!name || name.split(' ').filter(w => w.length >= 2).length < 2) {
-    showToast('⚠️', 'Введи имя и фамилию (2 слова)'); return;
-  }
-  if (!city || city.length < 2) {
-    showToast('⚠️', 'Введи страну и город'); return;
-  }
-  if (!school || school.length < 3) {
-    showToast('⚠️', 'Введи название школы'); return;
-  }
-  const gradeNum = parseGrade(grade);
-  if (!gradeNum || gradeNum < 1 || gradeNum > 11) {
-    showToast('⚠️', 'Класс: число от 1 до 11'); return;
-  }
-  if (selectedContests.size === 0) {
-    showToast('⚠️', 'Выбери хотя бы один конкурс!'); return;
-  }
+  // Валидация всех полей
+  const nameOk = validateField(document.getElementById('f-name'), validateName);
+  const cityOk = validateField(document.getElementById('f-city'), validateCity);
+  const schoolOk = validateField(document.getElementById('f-school'), validateSchool);
+  const gradeOk = validateField(document.getElementById('f-grade'), validateGrade);
 
-  // Fingerprint для защиты от мультирегистрации
-  const fp = btoa([navigator.language, screen.width, screen.height, navigator.hardwareConcurrency || 0].join('|')).slice(0, 16);
+  if (!nameOk) { showToast('⚠️', 'Проверь поле «Имя и Фамилия»'); return; }
+  if (!cityOk) { showToast('⚠️', 'Проверь поле «Страна и город»'); return; }
+  if (!schoolOk) { showToast('⚠️', 'Проверь поле «Школа»'); return; }
+  if (!gradeOk) { showToast('⚠️', 'Класс: только цифра от 1 до 11'); return; }
+  if (selectedContests.size === 0) { showToast('⚠️', 'Выбери хотя бы один конкурс!'); return; }
+
+  const fp = btoa([navigator.language, screen.width, screen.height].join('|')).slice(0, 16);
+  const userId = authEmail || VK_ID;
 
   const data = await api('/register', 'POST', {
-    vk_id: authEmail || VK_ID, full_name: name, school, grade, city,
-    contests: Array.from(selectedContests),
-    fingerprint: fp
+    vk_id: userId, full_name: name, school, grade, city,
+    contests: Array.from(selectedContests), fingerprint: fp
   });
 
   if (!data) { showToast('❌', 'Ошибка сервера'); return; }
   if (data.detail === 'already_registered') { showToast('⚠️', 'Ты уже зарегистрирован!'); return; }
-  if (data.detail && data.detail.includes('Некорректные')) { showToast('⛔', data.detail); return; }
+  if (data.detail) { showToast('⛔', data.detail); return; }
 
+  // Обновляем достижения
   if (data.achievements) {
     data.achievements.forEach(k => earnedAch.add(k));
+    updateAchBar();
+    renderAchievements();
   }
   await loadUser();
 
@@ -814,11 +878,13 @@ async function submitReg() {
 
 async function giveAch(key) {
   if (earnedAch.has(key)) return;
-  const data = await api('/achievement', 'POST', { vk_id: VK_ID, key });
+  const userId = authEmail || VK_ID;
+  if (!userId) return;
+  const data = await api('/achievement', 'POST', { vk_id: userId, key });
   if (data && data.success) {
     earnedAch.add(key);
     const ach = achievements.find(a => a.key === key);
-    if (ach) showToast(ach.emoji, ach.name);
+    if (ach && !ach.secret) showToast(ach.emoji, ach.name);
     updateAchBar();
     renderAchievements();
   }

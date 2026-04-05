@@ -147,12 +147,15 @@ def is_valid_city(text: str) -> tuple:
     return False, "Город не найден. Напиши страну и город: Казахстан, Алматы"
 
 def validate_registration(full_name, school, grade, city, contests):
-    # Имя — минимум 2 слова
+    # Имя — минимум 2 слова, каждое с заглавной буквы
     words = [w for w in full_name.strip().split() if len(w) >= 2]
     if len(words) < 2:
-        return "Введи имя и фамилию (2 слова, каждое минимум 2 буквы)"
-    if not all(any(c.isalpha() for c in w) for w in words):
-        return "Имя должно содержать буквы"
+        return "Введи имя и фамилию (2 слова)"
+    for w in words:
+        if not any(c.isalpha() for c in w):
+            return "Имя должно содержать буквы"
+        if not w[0].isupper():
+            return "Имя и фамилия должны начинаться с заглавной буквы"
     # Класс — число 1-11
     m = re.search(r'\b(\d+)\b', grade)
     if not m or not (1 <= int(m.group(1)) <= 11):
@@ -160,7 +163,10 @@ def validate_registration(full_name, school, grade, city, contests):
     # Школа — минимум 3 символа с буквами
     if len(school.strip()) < 3 or not any(c.isalpha() for c in school):
         return "Введи название школы (минимум 3 символа)"
-    # Город — проверяем по списку
+    # Город — должна быть запятая (страна, город)
+    if ',' not in city:
+        return "Напиши страну и город через запятую: Казахстан, Алматы"
+    # Проверяем город по списку
     ok, msg = is_valid_city(city)
     if not ok:
         return msg
