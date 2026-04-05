@@ -133,18 +133,18 @@ def is_valid_city(text: str) -> tuple:
         return False, "Введи страну и город"
     if not any(c.isalpha() for c in text):
         return False, "Город должен содержать буквы"
-    # Извлекаем город из строки (после запятой если есть)
-    parts = text.replace(',', ' ').split()
-    city_words = [p.lower().strip() for p in parts if len(p) >= 2]
-    # Проверяем есть ли хоть одно слово из списка городов
+    # Берём часть после запятой как город
+    parts = text.split(',')
+    city_part = parts[-1].strip().lower() if len(parts) > 1 else text.strip().lower()
+    # Очищаем от лишних символов
+    city_clean = city_part.replace('-', ' ').replace('ё', 'е').strip()
+    city_words = [w.strip() for w in city_clean.split() if len(w.strip()) >= 2]
+    # Только точное совпадение
     for word in city_words:
-        if word in VALID_CITIES:
+        word_norm = word.replace('ё', 'е')
+        if word_norm in VALID_CITIES or word in VALID_CITIES:
             return True, ""
-        # Нечёткий поиск — город содержится в слове или слово в городе
-        for city in VALID_CITIES:
-            if len(word) >= 4 and (word in city or city in word):
-                return True, ""
-    return False, "Город не найден. Напиши страну и город: Казахстан, Алматы"
+    return False, "Город не найден. Напиши: Казахстан, Алматы"
 
 def validate_registration(full_name, school, grade, city, contests):
     # Имя — минимум 2 слова, каждое с заглавной буквы
@@ -160,9 +160,14 @@ def validate_registration(full_name, school, grade, city, contests):
     m = re.search(r'\b(\d+)\b', grade)
     if not m or not (1 <= int(m.group(1)) <= 11):
         return "Класс: введи число от 1 до 11"
-    # Школа — минимум 3 символа с буквами
+    # Школа — минимум 3 символа, должен быть номер или ключевое слово без номера
     if len(school.strip()) < 3 or not any(c.isalpha() for c in school):
         return "Введи название школы (минимум 3 символа)"
+    school_lower = school.lower()
+    has_number = any(c.isdigit() for c in school)
+    no_number_ok = any(kw in school_lower for kw in ['нис','bil','бил','назарбаев','nis','зияткер','дарын','болашак'])
+    if not has_number and not no_number_ok:
+        return "Укажи номер школы (например: Школа №1, Гимназия 5)"
     # Город — должна быть запятая (страна, город)
     if ',' not in city:
         return "Напиши страну и город через запятую: Казахстан, Алматы"
