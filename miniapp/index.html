@@ -284,7 +284,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
         </div>
         <div class="field">
           <div class="field-label">Школа / Учебное заведение</div>
-          <input id="f-school" placeholder="Школа №1" maxlength="60">
+          <input id="f-school" placeholder="Школа №1 или Гимназия №5" maxlength="60">
         </div>
         <div class="field">
           <div class="field-label">Класс (цифра от 1 до 11)</div>
@@ -500,7 +500,9 @@ async function loadAchievements() {
 }
 
 async function loadUser() {
-  const data = await api('/participant/' + VK_ID);
+  const id = authEmail || VK_ID;
+  if (!id) return;
+  const data = await api('/participant/' + encodeURIComponent(id));
   if (data && data.registered) {
     userData = data;
     earnedAch = new Set(data.achievements || []);

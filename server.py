@@ -197,7 +197,51 @@ def api_participant(vk_id: str):
             "grade": row["grade"], "city": row["city"], "contests": contests,
             "registered_at": row["registered_at"], "achievements": earned}
 
-def is_valid_name(text: str) -> tuple:
+def moderate_with_ai(full_name: str, school: str, city: str) -> tuple:
+    """Проверяет данные через Claude API. Возвращает (True, '') если ок или (False, 'ошибка')"""
+    try:
+        import urllib.request, json as j
+        api_key = os.getenv("ANTHROPIC_API_KEY", "")
+        if not api_key:
+            return True, ""
+        prompt = f"""Проверь данные регистрации участника фестиваля. Ответь ТОЛЬКО словом OK или BAD.
+
+Имя и фамилия: {full_name}
+Школа: {school}  
+Город: {city}
+
+Правила:
+- OK если это похоже на настоящие имя/фамилию, название школы и город
+- BAD если есть мат, оскорбления, бессмысленные слова, случайные буквы, названия еды/животных вместо школы или города
+- BAD если город — не настоящий город (например "картошка", "дом", "нет")
+- BAD если школа — не название учебного заведения (например "лох", "хз", "аааа")
+
+Ответь только: OK или BAD"""
+
+        payload = j.dumps({
+            "model": "claude-haiku-4-5-20251001",
+            "max_tokens": 5,
+            "messages": [{"role": "user", "content": prompt}]
+        }).encode()
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "anthropic-version": "2023-06-01",
+                "x-api-key": api_key
+            }
+        )
+        with urllib.request.urlopen(req, timeout=8) as r:
+            result = j.loads(r.read())
+            answer = result["content"][0]["text"].strip().upper()
+            if "BAD" in answer:
+                return False, "Пожалуйста, введи настоящие данные — имя, школу и город"
+            return True, ""
+    except Exception as e:
+        return True, ""  # если API недоступен — пропускаем
+
+
     if not text or len(text.strip()) < 2:
         return False, "Введи имя и фамилию"
     words = [w for w in text.strip().split() if w]
@@ -213,24 +257,22 @@ def is_valid_name(text: str) -> tuple:
             return False, "Введи настоящее имя"
     return True, ""
 
-def is_valid_city(text: str) -> tuple:
-    """Проверяет город."""
-    if not text or len(text.strip()) < 2:
-        return False, "Введи страну и город"
-    if len(set(text.lower().replace(' ',''))) < 3:
-        return False, "Введи настоящий город"
-    if not any(c.isalpha() for c in text):
-        return False, "Город должен содержать буквы"
-    return True, ""
+SCHOOL_NO_NUMBER = [
+    'нис', 'bil', 'бил', 'назарбаев', 'nis', 'мектеп', 'мектебi',
+    'зияткер', 'дарын', 'болашак', 'болашақ', 'умит', 'үміт',
+]
 
 def is_valid_school(text: str) -> tuple:
-    """Проверяет школу."""
-    if not text or len(text.strip()) < 3:
-        return False, "Введи название школы (минимум 3 символа)"
+    if not text or len(text.strip()) < 5:
+        return False, "Введи полное название школы (минимум 5 символов)"
     if not any(c.isalpha() for c in text):
         return False, "Название школы должно содержать буквы"
-    if len(set(text.lower().replace(' ',''))) < 2:
-        return False, "Введи настоящее название школы"
+    text_lower = text.lower().strip()
+    # Школа должна содержать номер ИЛИ быть из списка школ без номеров
+    has_number = any(c.isdigit() for c in text)
+    has_exception = any(kw in text_lower for kw in SCHOOL_NO_NUMBER)
+    if not has_number and not has_exception:
+        return False, "Укажи номер школы (например: Школа №1, Гимназия 5, Лицей №3)"
     return True, ""
 
 def is_valid_grade(text: str) -> tuple:
