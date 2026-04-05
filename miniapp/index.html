@@ -205,6 +205,15 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
     </div>
   </div>
 
+  <!-- Loading screen -->
+  <div id="loading-screen" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f0f2f5">
+    <div style="font-size:56px;margin-bottom:16px">⭐</div>
+    <div style="font-size:20px;font-weight:800;color:#1c1c1e;margin-bottom:6px">IT STARS 2026</div>
+    <div style="font-size:14px;color:#99a2ad;margin-bottom:24px">Международный фестиваль</div>
+    <div style="width:40px;height:40px;border:3px solid #e6e8eb;border-top-color:#0077ff;border-radius:50%;animation:spin 0.8s linear infinite"></div>
+  </div>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
   <div class="screens">
 
     <!-- AUTH -->
@@ -385,29 +394,33 @@ async function getVkId() {
 }
 
 async function start() {
-  await loadContests();
-  await loadAchievements();
-  // Проверяем сохранённый токен
+  // Загружаем параллельно
+  const promises = [loadContests(), loadAchievements()];
+  if (authToken) promises.push(api('/me', 'GET', null, authToken));
+  const results = await Promise.all(promises);
+
   if (authToken) {
-    const me = await api('/me', 'GET', null, authToken);
+    const me = results[2];
     if (me && me.email) {
       VK_ID = me.email;
+      authEmail = me.email;
       if (me.registered) userData = me;
+      if (me.achievements) earnedAch = new Set(me.achievements);
       showMainApp();
       return;
     } else {
-      // Токен устарел
       localStorage.removeItem('itstars_token');
       localStorage.removeItem('itstars_email');
       authToken = null;
     }
   }
-  // Показываем экран авторизации
   showAuthScreen();
 }
 start();
 
 function showAuthScreen() {
+  const loading = document.getElementById('loading-screen');
+  if (loading) loading.style.display = 'none';
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   document.getElementById('s-auth').classList.remove('hidden');
   document.getElementById('main-header').style.display = 'none';
@@ -415,6 +428,8 @@ function showAuthScreen() {
 }
 
 function showMainApp() {
+  const loading = document.getElementById('loading-screen');
+  if (loading) loading.style.display = 'none';
   document.getElementById('main-header').style.display = 'flex';
   document.querySelector('.tabbar').style.display = 'flex';
   renderHome();
@@ -778,6 +793,8 @@ function validateField(input, fn) {
   }
   return result.ok;
 }
+
+function parseGrade(gradeStr) {
   const match = gradeStr.match(/(\d+)/);
   return match ? parseInt(match[1]) : null;
 }
