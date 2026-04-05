@@ -257,7 +257,27 @@ def moderate_with_ai(full_name: str, school: str, city: str) -> tuple:
             return False, "Введи настоящее имя"
     return True, ""
 
-SCHOOL_NO_NUMBER = [
+def is_valid_name(text: str) -> tuple:
+    if not text or len(text.strip()) < 2:
+        return False, "Введи имя и фамилию"
+    words = [w for w in text.strip().split() if w]
+    if len(words) < 2:
+        return False, "Введи и имя и фамилию (2 слова)"
+    for word in words:
+        if len(word) < 2:
+            return False, "Каждое слово минимум 2 буквы"
+        if not any(c.isalpha() for c in word):
+            return False, "Имя должно содержать буквы"
+    return True, ""
+
+def is_valid_city(text: str) -> tuple:
+    if not text or len(text.strip()) < 2:
+        return False, "Введи страну и город"
+    if not any(c.isalpha() for c in text):
+        return False, "Город должен содержать буквы"
+    return True, ""
+
+
     'нис', 'bil', 'бил', 'назарбаев', 'nis', 'мектеп', 'мектебi',
     'зияткер', 'дарын', 'болашак', 'болашақ', 'умит', 'үміт',
 ]
