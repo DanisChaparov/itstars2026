@@ -251,7 +251,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
         <h2>IT STARS 2026</h2>
         <p>Международный технологический фестиваль</p>
         <div class="hero-count">Уже зарегистрировалось <b id="hero-count">0</b> участников</div>
-        <button class="btn btn-white" id="hero-btn" onclick="goReg()">🚀 Зарегистрироваться</button>
+        <button class="btn btn-white" id="hero-btn">🚀 Зарегистрироваться</button>
       </div>
       <div class="stats-row">
         <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">участников</div></div>
@@ -262,8 +262,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
       <div class="contest-scroll-wrap">
         <div class="contest-scroll" id="home-contests"></div>
         <input type="range" min="0" max="100" value="0" id="contest-range"
-          style="width:calc(100% - 24px);margin:4px 12px 0;accent-color:var(--blue)"
-          oninput="syncScroll(this.value)">
+          style="width:calc(100% - 24px);margin:4px 12px 0;accent-color:var(--blue)">
       </div>
       <div class="section-title">Мои достижения</div>
       <div class="ach-progress" onclick="goTab('achievements')">
@@ -721,7 +720,7 @@ async function renderProfile() {
         <div style="font-size:64px;margin-bottom:16px">👤</div>
         <div style="font-size:18px;font-weight:800;margin-bottom:8px">Ты не зарегистрирован</div>
         <div style="font-size:14px;color:var(--text2);margin-bottom:24px">Зарегистрируйся чтобы участвовать</div>
-        <button class="btn btn-blue" onclick="goReg()">Зарегистрироваться</button>
+        <button class="btn btn-blue" id="goto-reg-btn">Зарегистрироваться</button>
       </div>
     `;
   }
@@ -828,16 +827,19 @@ async function submitReg() {
   const school = document.getElementById('f-school').value.trim();
   const grade = document.getElementById('f-grade').value.trim();
 
-  // Валидация всех полей
+  // Проверяем ВСЕ поля сразу и подсвечиваем неправильные
   const nameOk = validateField(document.getElementById('f-name'), validateName);
   const cityOk = validateField(document.getElementById('f-city'), validateCity);
   const schoolOk = validateField(document.getElementById('f-school'), validateSchool);
   const gradeOk = validateField(document.getElementById('f-grade'), validateGrade);
 
-  if (!nameOk) { showToast('⚠️', 'Проверь поле «Имя и Фамилия»'); return; }
-  if (!cityOk) { showToast('⚠️', 'Проверь поле «Страна и город»'); return; }
-  if (!schoolOk) { showToast('⚠️', 'Проверь поле «Школа»'); return; }
-  if (!gradeOk) { showToast('⚠️', 'Класс: только цифра от 1 до 11'); return; }
+  if (!nameOk || !cityOk || !schoolOk || !gradeOk) {
+    showToast('⚠️', 'Заполни все поля корректно');
+    // Скроллим к первому неправильному полю
+    const firstInvalid = document.querySelector('.field.invalid');
+    if (firstInvalid) firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   if (selectedContests.size === 0) { showToast('⚠️', 'Выбери хотя бы один конкурс!'); return; }
 
   const fp = btoa([navigator.language, screen.width, screen.height].join('|')).slice(0, 16);
@@ -899,7 +901,14 @@ function showToast(icon, text) {
 }
 
 // Init contest picker on page load
-window.addEventListener('load', () => setTimeout(buildContestPicker, 500));
+window.addEventListener('load', () => {
+  setTimeout(buildContestPicker, 500);
+  // Назначаем обработчики
+  const heroBtn = document.getElementById('hero-btn');
+  if (heroBtn) heroBtn.onclick = () => goReg();
+  const contestRange = document.getElementById('contest-range');
+  if (contestRange) contestRange.oninput = function() { syncScroll(this.value); };
+});
 </script>
 </body>
 </html>
