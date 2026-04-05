@@ -389,3 +389,6 @@ if __name__ == "__main__":
     init_db()
     print("✅ Сервер запущен: http://localhost:8000")
     uvicorn.run(app, host="0.0.0.0", port=8000)
+
+
+# updated
