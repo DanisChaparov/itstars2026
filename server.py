@@ -1,13 +1,13 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-import sqlite3, json, os, openpyxl
+import sqlite3, json, os, openpyxl, secrets, hashlib
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -62,12 +62,41 @@ def init_db():
         c.execute("""CREATE TABLE IF NOT EXISTS participants (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             vk_id TEXT UNIQUE, full_name TEXT, school TEXT DEFAULT '',
-            grade TEXT, city TEXT, contests TEXT, registered_at TEXT)""")
+            grade TEXT, city TEXT, contests TEXT, registered_at TEXT,
+            fingerprint TEXT DEFAULT '')""")
+    # Добавить fingerprint если нет
+    try:
+        c.execute("ALTER TABLE participants ADD COLUMN fingerprint TEXT DEFAULT ''")
+        conn.commit()
+    except: pass
     c.execute("""CREATE TABLE IF NOT EXISTS achievements (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vk_id TEXT, achievement_key TEXT, earned_at TEXT,
         UNIQUE(vk_id, achievement_key))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE, password_hash TEXT,
+        token TEXT UNIQUE, created_at TEXT)""")
     conn.commit(); conn.close()
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode()).hexdigest()
+
+def generate_token() -> str:
+    return secrets.token_hex(32)
+
+def get_user_by_token(token: str):
+    if not token: return None
+    conn = get_db(); c = conn.cursor()
+    c.execute("SELECT * FROM users WHERE token=?", (token,))
+    row = c.fetchone(); conn.close()
+    return row
+
+def get_user_by_email(email: str):
+    conn = get_db(); c = conn.cursor()
+    c.execute("SELECT * FROM users WHERE email=?", (email.lower().strip(),))
+    row = c.fetchone(); conn.close()
+    return row
 
 def give_achievement(vk_id, key):
     conn = get_db(); c = conn.cursor()
@@ -85,10 +114,64 @@ def get_achievements(vk_id):
     return [r[0] for r in rows]
 
 class RegisterModel(BaseModel):
-    vk_id: str; full_name: str; school: str; grade: str; city: str; contests: List[str]
+    vk_id: str; full_name: str; school: str; grade: str; city: str
+    contests: List[str]; fingerprint: str = ""
 
 class AchievementModel(BaseModel):
     vk_id: str; key: str
+
+class AuthModel(BaseModel):
+    email: str; password: str
+
+# ─── Авторизация ──────────────────────────────────────────────────────────────
+
+@app.post("/api/signup")
+def api_signup(data: AuthModel):
+    email = data.email.lower().strip()
+    if not email or '@' not in email or len(email) < 5:
+        raise HTTPException(status_code=422, detail="Введи корректный email")
+    if not data.password or len(data.password) < 6:
+        raise HTTPException(status_code=422, detail="Пароль минимум 6 символов")
+    if get_user_by_email(email):
+        raise HTTPException(status_code=400, detail="email_exists")
+    token = generate_token()
+    conn = get_db(); c = conn.cursor()
+    c.execute("INSERT INTO users (email, password_hash, token, created_at) VALUES (?,?,?,?)",
+              (email, hash_password(data.password), token, datetime.now().strftime("%d.%m.%Y %H:%M")))
+    conn.commit(); conn.close()
+    return {"success": True, "token": token, "email": email}
+
+@app.post("/api/login")
+def api_login(data: AuthModel):
+    email = data.email.lower().strip()
+    user = get_user_by_email(email)
+    if not user or user["password_hash"] != hash_password(data.password):
+        raise HTTPException(status_code=401, detail="Неверный email или пароль")
+    # Обновляем токен при каждом входе
+    token = generate_token()
+    conn = get_db(); c = conn.cursor()
+    c.execute("UPDATE users SET token=? WHERE email=?", (token, email))
+    conn.commit(); conn.close()
+    return {"success": True, "token": token, "email": email}
+
+@app.get("/api/me")
+def api_me(authorization: Optional[str] = Header(None)):
+    token = authorization.replace("Bearer ", "") if authorization else None
+    user = get_user_by_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Не авторизован")
+    # Проверяем зарегистрирован ли на фестиваль
+    conn = get_db(); c = conn.cursor()
+    c.execute("SELECT * FROM participants WHERE vk_id=?", (user["email"],))
+    participant = c.fetchone(); conn.close()
+    result = {"email": user["email"], "token": token, "registered": False}
+    if participant:
+        contests = json.loads(participant["contests"]) if participant["contests"] else []
+        result.update({"registered": True, "full_name": participant["full_name"],
+                       "school": participant["school"], "grade": participant["grade"],
+                       "city": participant["city"], "contests": contests,
+                       "registered_at": participant["registered_at"]})
+    return result
 
 @app.get("/api/contests")
 def api_contests(): return {"contests": CONTESTS}
@@ -109,15 +192,81 @@ def api_participant(vk_id: str):
             "grade": row["grade"], "city": row["city"], "contests": contests,
             "registered_at": row["registered_at"], "achievements": earned}
 
+def is_valid_name(text: str) -> tuple:
+    if not text or len(text.strip()) < 2:
+        return False, "Введи имя и фамилию"
+    words = [w for w in text.strip().split() if w]
+    if len(words) < 2:
+        return False, "Введи и имя и фамилию (2 слова)"
+    for word in words:
+        if len(word) < 2:
+            return False, "Каждое слово минимум 2 буквы"
+        if not any(c.isalpha() for c in word):
+            return False, "Имя должно содержать буквы"
+        # Только цифры или символы — не имя
+        if all(not c.isalpha() for c in word):
+            return False, "Введи настоящее имя"
+    return True, ""
+
+def is_valid_city(text: str) -> tuple:
+    """Проверяет город."""
+    if not text or len(text.strip()) < 2:
+        return False, "Введи страну и город"
+    if len(set(text.lower().replace(' ',''))) < 3:
+        return False, "Введи настоящий город"
+    if not any(c.isalpha() for c in text):
+        return False, "Город должен содержать буквы"
+    return True, ""
+
+def is_valid_school(text: str) -> tuple:
+    """Проверяет школу."""
+    if not text or len(text.strip()) < 3:
+        return False, "Введи название школы (минимум 3 символа)"
+    if not any(c.isalpha() for c in text):
+        return False, "Название школы должно содержать буквы"
+    if len(set(text.lower().replace(' ',''))) < 2:
+        return False, "Введи настоящее название школы"
+    return True, ""
+
+def is_valid_grade(text: str) -> tuple:
+    """Проверяет класс."""
+    import re
+    match = re.search(r'\b(\d+)\b', text)
+    if not match:
+        return False, "Введи номер класса (от 1 до 11)"
+    grade = int(match.group(1))
+    if grade < 1 or grade > 11:
+        return False, "Класс должен быть от 1 до 11"
+    return True, ""
+
 @app.post("/api/register")
 def api_register(data: RegisterModel):
+    # Валидация всех полей
+    checks = [
+        is_valid_name(data.full_name),
+        is_valid_city(data.city),
+        is_valid_school(data.school),
+        is_valid_grade(data.grade),
+    ]
+    for ok, msg in checks:
+        if not ok:
+            raise HTTPException(status_code=422, detail=msg)
+
+    # Проверка fingerprint — защита от мультирегистрации
+    if data.fingerprint:
+        conn_fp = get_db(); c_fp = conn_fp.cursor()
+        c_fp.execute("SELECT vk_id FROM participants WHERE fingerprint=?", (data.fingerprint,))
+        existing = c_fp.fetchone(); conn_fp.close()
+        if existing and existing[0] != data.vk_id:
+            raise HTTPException(status_code=400, detail="already_registered")
+
     conn = get_db(); c = conn.cursor()
     try:
-        c.execute("""INSERT INTO participants (vk_id,full_name,school,grade,city,contests,registered_at)
-                     VALUES (?,?,?,?,?,?,?)""",
+        c.execute("""INSERT INTO participants (vk_id,full_name,school,grade,city,contests,registered_at,fingerprint)
+                     VALUES (?,?,?,?,?,?,?,?)""",
                   (data.vk_id, data.full_name, data.school, data.grade, data.city,
                    json.dumps(data.contests, ensure_ascii=False),
-                   datetime.now().strftime("%d.%m.%Y %H:%M")))
+                   datetime.now().strftime("%d.%m.%Y %H:%M"), data.fingerprint))
         conn.commit()
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="already_registered")

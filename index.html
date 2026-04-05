@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>IT STARS 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue: #0077ff;
+  --blue2: #005cc5;
+  --blue-light: #e8f0fe;
+  --green: #4bb34b;
+  --green-light: #edfaed;
+  --orange: #ff9500;
+  --orange-light: #fff3e0;
+  --purple: #7c6af5;
+  --purple-light: #f0eeff;
+  --red: #e64646;
+  --bg: #f0f2f5;
+  --white: #ffffff;
+  --text: #1c1c1e;
+  --text2: #6d7885;
+  --text3: #99a2ad;
+  --border: #e6e8eb;
+  --font: 'Manrope', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 15px; }
+
+/* App shell */
+.app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; background: var(--bg); }
+
+/* Header */
+.header { background: var(--white); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.header-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.header-title { font-size: 16px; font-weight: 700; }
+.header-sub { font-size: 12px; color: var(--text3); }
+
+/* Screens */
+.screens { flex: 1; overflow: hidden; position: relative; }
+.screen { position: absolute; inset: 0; overflow-y: auto; transition: transform 0.3s ease, opacity 0.3s ease; padding-bottom: 70px; }
+.screen.hidden { transform: translateX(100%); opacity: 0; pointer-events: none; }
+.screen.slide-left { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+
+/* Tab bar */
+.tabbar { background: var(--white); border-top: 1px solid var(--border); display: flex; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 2px 0; }
+.tab-icon { font-size: 22px; }
+.tab-label { font-size: 10px; font-weight: 500; color: var(--text3); }
+.tab.active .tab-label { color: var(--blue); }
+
+/* Hero */
+.hero { background: linear-gradient(135deg, #0055cc, #7c6af5); margin: 12px; border-radius: 16px; padding: 20px; color: white; position: relative; overflow: hidden; }
+.hero::after { content: '⭐'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 64px; opacity: 0.15; }
+.hero h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.hero p { font-size: 13px; opacity: 0.85; margin-bottom: 14px; }
+.hero-count { font-size: 12px; opacity: 0.7; margin-bottom: 14px; }
+.hero-count b { font-size: 22px; font-weight: 800; opacity: 1; }
+
+/* Buttons */
+.btn { display: block; width: 100%; padding: 13px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; font-family: var(--font); cursor: pointer; text-align: center; transition: all 0.15s; }
+.btn:active { transform: scale(0.97); }
+.btn-blue { background: var(--blue); color: white; }
+.btn-white { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+.btn-outline { background: var(--blue-light); color: var(--blue); }
+
+/* Stats row */
+.stats-row { display: flex; gap: 10px; padding: 0 12px; margin-bottom: 4px; }
+.stat-card { flex: 1; background: var(--white); border-radius: 12px; padding: 14px 10px; text-align: center; }
+.stat-num { font-size: 22px; font-weight: 800; color: var(--text); }
+.stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Section */
+.section-title { font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 16px 8px; }
+
+/* Contest cards scroll */
+.contest-scroll-wrap { position: relative; padding: 0 12px 4px; }
+.contest-scroll { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-bottom: 8px; }
+.contest-scroll::-webkit-scrollbar { height: 3px; }
+.contest-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.contest-scroll-hint { font-size: 11px; color: var(--text3); text-align: center; padding: 2px 0 6px; }
+.contest-card { background: var(--white); border-radius: 12px; padding: 12px; min-width: 140px; max-width: 140px; flex-shrink: 0; cursor: pointer; transition: transform 0.15s; border: 2px solid transparent; }
+.contest-card:active { transform: scale(0.95); }
+.contest-card.selected { border-color: var(--blue); background: var(--blue-light); }
+.cc-emoji { font-size: 24px; margin-bottom: 5px; }
+.cc-name { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.cc-grades { font-size: 10px; color: var(--blue); font-weight: 600; margin-top: 3px; }
+.cc-count { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* Achievement progress */
+.ach-progress { background: var(--white); border-radius: 12px; margin: 0 12px; padding: 14px; cursor: pointer; }
+.ach-progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ach-progress-title { font-size: 14px; font-weight: 700; }
+.ach-progress-count { font-size: 13px; font-weight: 700; color: var(--orange); }
+.ach-bar-wrap { background: var(--bg); border-radius: 6px; height: 6px; overflow: hidden; }
+.ach-bar-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--purple)); border-radius: 6px; transition: width 0.5s; }
+
+/* Form */
+.form-wrap { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.field { background: var(--white); border-radius: 12px; overflow: hidden; }
+.field-label { font-size: 12px; font-weight: 700; color: var(--text2); padding: 10px 14px 4px; }
+.field input { width: 100%; border: none; outline: none; font-size: 15px; font-family: var(--font); color: var(--text); padding: 0 14px 12px; background: transparent; }
+.field input::placeholder { color: var(--text3); }
+.info-box { background: var(--blue-light); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--blue); font-weight: 500; }
+
+/* Contest picker */
+.contest-picker { display: flex; flex-direction: column; gap: 8px; }
+.cp-item { background: var(--white); border-radius: 12px; padding: 12px 14px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; display: flex; align-items: center; gap: 10px; }
+.cp-item:active { transform: scale(0.98); }
+.cp-item.selected { border-color: var(--blue); background: var(--blue-light); }
+.cp-item.disabled { opacity: 0.35; pointer-events: none; }
+.cp-emoji { font-size: 22px; flex-shrink: 0; }
+.cp-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; flex: 1; }
+.cp-grades { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.cp-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+.cp-item.selected .cp-check { background: var(--blue); border-color: var(--blue); color: white; }
+
+/* Profile */
+.profile-header { background: var(--white); padding: 20px 16px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); }
+.profile-avatar { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--purple)); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: white; flex-shrink: 0; }
+.profile-name { font-size: 17px; font-weight: 700; }
+.profile-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.profile-contests { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.profile-contest-tag { background: var(--blue-light); color: var(--blue); font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+
+/* Menu items */
+.menu-list { background: var(--white); border-radius: 12px; margin: 0 12px; overflow: hidden; }
+.menu-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+.menu-item:last-child { border-bottom: none; }
+.menu-item:active { background: var(--bg); }
+.mi-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.mi-blue { background: var(--blue-light); }
+.mi-orange { background: var(--orange-light); }
+.mi-green { background: var(--green-light); }
+.mi-purple { background: var(--purple-light); }
+.mi-text { flex: 1; }
+.mi-name { font-size: 14px; font-weight: 600; }
+.mi-sub { font-size: 12px; color: var(--text3); margin-top: 1px; }
+.mi-arrow { color: var(--text3); font-size: 18px; }
+
+/* Achievement items */
+.ach-list { background: var(--white); border-radius: 12px; margin: 0 12px; overflow: hidden; }
+.ach-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.ach-item:last-child { border-bottom: none; }
+.ach-circle { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.ach-earned { background: var(--orange-light); }
+.ach-locked { background: var(--bg); filter: grayscale(1); opacity: 0.5; }
+.ach-name { font-size: 14px; font-weight: 600; }
+.ach-desc { font-size: 12px; color: var(--text3); margin-top: 1px; }
+.ach-badge { margin-left: auto; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; flex-shrink: 0; }
+.ab-done { background: var(--orange-light); color: var(--orange); }
+.ab-lock { background: var(--bg); color: var(--text3); }
+.ab-secret { background: var(--purple-light); color: var(--purple); }
+
+/* Stats admin */
+.stats-card { background: var(--white); border-radius: 12px; margin: 0 12px 10px; padding: 16px; }
+.stats-card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.stats-row-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.stats-row-item:last-child { border-bottom: none; }
+.stats-row-val { font-weight: 700; color: var(--blue); }
+.participant-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.participant-item:last-child { border-bottom: none; }
+.p-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--blue); flex-shrink: 0; }
+.p-name { font-size: 13px; font-weight: 600; }
+.p-info { font-size: 12px; color: var(--text3); }
+
+/* Toast */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1c1c1e; color: white; border-radius: 12px; padding: 12px 20px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: transform 0.3s; z-index: 999; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Success screen */
+.success-wrap { padding: 40px 20px; text-align: center; }
+.success-emoji { font-size: 64px; margin-bottom: 16px; }
+.success-title { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+.success-sub { font-size: 14px; color: var(--text2); margin-bottom: 24px; line-height: 1.6; }
+.success-card { background: var(--white); border-radius: 16px; padding: 16px; margin-bottom: 16px; text-align: left; }
+.sc-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.sc-row:last-child { border-bottom: none; }
+.sc-label { color: var(--text3); }
+.sc-val { font-weight: 600; }
+
+/* Contests detail */
+.contest-detail { background: var(--white); border-radius: 12px; margin: 0 12px 10px; padding: 16px; }
+.cd-emoji { font-size: 32px; margin-bottom: 8px; }
+.cd-name { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.cd-desc { font-size: 14px; color: var(--text2); line-height: 1.6; }
+.cd-count { display: inline-flex; align-items: center; gap: 5px; background: var(--blue-light); color: var(--blue); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header" id="main-header" style="display:none">
+    <div id="back-btn" onclick="goBack()" style="display:none;cursor:pointer;padding:4px 8px 4px 0;font-size:20px;color:var(--blue)">‹</div>
+    <div class="header-icon">⭐</div>
+    <div>
+      <div class="header-title" id="header-title">IT STARS 2026</div>
+      <div class="header-sub" id="header-sub">Международный фестиваль</div>
+    </div>
+  </div>
+
+  <div class="screens">
+
+    <!-- AUTH -->
+    <div class="screen" id="s-auth">
+      <div style="padding:40px 20px;display:flex;flex-direction:column;align-items:center;min-height:100vh">
+        <div style="font-size:48px;margin-bottom:12px">⭐</div>
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px;text-align:center">IT STARS 2026</div>
+        <div style="font-size:14px;color:var(--text2);margin-bottom:32px;text-align:center">Войди или создай аккаунт</div>
+
+        <!-- Tabs -->
+        <div style="display:flex;background:var(--bg);border-radius:12px;padding:4px;width:100%;margin-bottom:20px">
+          <div id="auth-tab-login" onclick="switchAuthTab('login')"
+            style="flex:1;padding:8px;border-radius:9px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;background:var(--white);color:var(--text)">
+            Войти
+          </div>
+          <div id="auth-tab-signup" onclick="switchAuthTab('signup')"
+            style="flex:1;padding:8px;border-radius:9px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;color:var(--text2)">
+            Создать аккаунт
+          </div>
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;gap:10px">
+          <div class="field">
+            <div class="field-label">Email</div>
+            <input id="auth-email" placeholder="ivan@mail.ru" type="email" inputmode="email">
+          </div>
+          <div class="field">
+            <div class="field-label">Пароль</div>
+            <input id="auth-password" placeholder="Минимум 6 символов" type="password">
+          </div>
+          <div class="field" id="auth-password2-wrap" style="display:none">
+            <div class="field-label">Повтор пароля</div>
+            <input id="auth-password2" placeholder="Повтори пароль" type="password">
+          </div>
+          <button class="btn btn-blue" id="auth-btn" onclick="doAuth()">Войти</button>
+          <div id="auth-error" style="color:var(--red);font-size:13px;text-align:center;display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <div class="screen" id="s-home">
+      <div class="hero">
+        <h2>IT STARS 2026</h2>
+        <p>Международный технологический фестиваль</p>
+        <div class="hero-count">Уже зарегистрировалось <b id="hero-count">0</b> участников</div>
+        <button class="btn btn-white" id="hero-btn" onclick="goReg()">🚀 Зарегистрироваться</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">участников</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-contests">10</div><div class="stat-label">конкурсов</div></div>
+        <div class="stat-card"><div class="stat-num">🌍</div><div class="stat-label">международный</div></div>
+      </div>
+      <div class="section-title">Конкурсы</div>
+      <div class="contest-scroll-wrap">
+        <div class="contest-scroll" id="home-contests"></div>
+        <input type="range" min="0" max="100" value="0" id="contest-range"
+          style="width:calc(100% - 24px);margin:4px 12px 0;accent-color:var(--blue)"
+          oninput="syncScroll(this.value)">
+      </div>
+      <div class="section-title">Мои достижения</div>
+      <div class="ach-progress" onclick="goTab('achievements')">
+        <div class="ach-progress-header">
+          <div class="ach-progress-title">🏅 Бейджи</div>
+          <div class="ach-progress-count" id="ach-count-home">0 / 8</div>
+        </div>
+        <div class="ach-bar-wrap"><div class="ach-bar-fill" id="ach-bar-home" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- REGISTRATION -->
+    <div class="screen hidden" id="s-reg">
+      <div class="form-wrap">
+        <div class="info-box">✓ Заполни все поля честно — данные проверяются</div>
+        <div class="field">
+          <div class="field-label">Имя и Фамилия</div>
+          <input id="f-name" placeholder="Иван Иванов" type="text">
+        </div>
+        <div class="field">
+          <div class="field-label">Страна и город</div>
+          <input id="f-city" placeholder="Казахстан, Алматы">
+        </div>
+        <div class="field">
+          <div class="field-label">Школа / Учебное заведение</div>
+          <input id="f-school" placeholder="Школа №1">
+        </div>
+        <div class="field">
+          <div class="field-label">Класс (цифра от 1 до 11)</div>
+          <input id="f-grade" placeholder="10" type="text" inputmode="numeric">
+        </div>
+        <div class="section-title" style="padding:8px 0 8px">Конкурсы — можно несколько</div>
+        <div class="contest-picker" id="contest-picker"></div>
+        <button class="btn btn-blue" onclick="submitReg()">Зарегистрироваться</button>
+      </div>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="screen hidden" id="s-success">
+      <div class="success-wrap">
+        <div class="success-emoji">🎉</div>
+        <div class="success-title" id="success-title">Ты участник!</div>
+        <div class="success-sub">Регистрация подтверждена. Следи за обновлениями!</div>
+        <div class="success-card" id="success-card"></div>
+        <button class="btn btn-blue" onclick="goTab('profile')">Перейти в профиль</button>
+      </div>
+    </div>
+
+    <!-- CONTESTS -->
+    <div class="screen hidden" id="s-contests">
+      <div class="section-title">Все конкурсы</div>
+      <div id="contests-list"></div>
+    </div>
+
+    <!-- ACHIEVEMENTS -->
+    <div class="screen hidden" id="s-achievements">
+      <div class="section-title">Мои достижения</div>
+      <div style="background:var(--white);border-radius:12px;margin:0 12px 12px;padding:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:13px;font-weight:700;color:var(--text2)">ПРОГРЕСС</div>
+          <div style="font-size:13px;font-weight:700;color:var(--orange)" id="ach-count-label">0 / 8</div>
+        </div>
+        <div style="background:var(--bg);border-radius:6px;height:8px;overflow:hidden">
+          <div id="ach-bar2" style="background:linear-gradient(90deg,var(--orange),var(--purple));height:100%;width:0%;transition:width 0.5s;border-radius:6px"></div>
+        </div>
+      </div>
+      <div class="ach-list" id="ach-list"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen hidden" id="s-profile">
+      <div id="profile-content"></div>
+    </div>
+
+  </div>
+
+  <div class="tabbar" style="display:none">
+    <div class="tab active" id="tab-home" onclick="goTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Главная</div></div>
+    <div class="tab" id="tab-contests" onclick="goTab('contests')"><div class="tab-icon">🏆</div><div class="tab-label">Конкурсы</div></div>
+    <div class="tab" id="tab-achievements" onclick="goTab('achievements')"><div class="tab-icon">🏅</div><div class="tab-label">Достижения</div></div>
+    <div class="tab" id="tab-profile" onclick="goTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Профиль</div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toast-icon">🏅</span><span id="toast-text">Достижение!</span></div>
+
+<script>
+const API = window.location.origin + '/api';
+let VK_ID = null;
+let userData = null;
+let authToken = localStorage.getItem('itstars_token') || null;
+let authEmail = localStorage.getItem('itstars_email') || null;
+let contests = [];
+let achievements = [];
+let earnedAch = new Set();
+let selectedContests = new Set();
+let authMode = 'login';
+
+async function getVkId() {
+  try {
+    if (window.vkBridge) {
+      const u = await vkBridge.send('VKWebAppGetUserInfo');
+      return String(u.id);
+    }
+  } catch(e) {}
+  return authEmail || 'guest_' + Date.now();
+}
+
+async function start() {
+  await loadContests();
+  await loadAchievements();
+  // Проверяем сохранённый токен
+  if (authToken) {
+    const me = await api('/me', 'GET', null, authToken);
+    if (me && me.email) {
+      VK_ID = me.email;
+      if (me.registered) userData = me;
+      showMainApp();
+      return;
+    } else {
+      // Токен устарел
+      localStorage.removeItem('itstars_token');
+      localStorage.removeItem('itstars_email');
+      authToken = null;
+    }
+  }
+  // Показываем экран авторизации
+  showAuthScreen();
+}
+start();
+
+function showAuthScreen() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('s-auth').classList.remove('hidden');
+  document.getElementById('main-header').style.display = 'none';
+  document.querySelector('.tabbar').style.display = 'none';
+}
+
+function showMainApp() {
+  document.getElementById('main-header').style.display = 'flex';
+  document.querySelector('.tabbar').style.display = 'flex';
+  renderHome();
+  renderContests();
+  renderAchievements();
+  renderProfile();
+  goTab('home');
+  giveAch('first_step');
+  setTimeout(initScrollSync, 1000);
+}
+
+function logout() {
+  localStorage.removeItem('itstars_token');
+  localStorage.removeItem('itstars_email');
+  authToken = null; authEmail = null; VK_ID = null; userData = null;
+  earnedAch = new Set(); selectedContests = new Set();
+  showAuthScreen();
+}
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  const isLogin = mode === 'login';
+  document.getElementById('auth-tab-login').style.background = isLogin ? 'var(--white)' : 'transparent';
+  document.getElementById('auth-tab-login').style.color = isLogin ? 'var(--text)' : 'var(--text2)';
+  document.getElementById('auth-tab-signup').style.background = !isLogin ? 'var(--white)' : 'transparent';
+  document.getElementById('auth-tab-signup').style.color = !isLogin ? 'var(--text)' : 'var(--text2)';
+  document.getElementById('auth-password2-wrap').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('auth-btn').textContent = isLogin ? 'Войти' : 'Создать аккаунт';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function doAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display = 'none';
+
+  if (!email || !password) {
+    errEl.textContent = 'Заполни все поля'; errEl.style.display = 'block'; return;
+  }
+
+  if (authMode === 'signup') {
+    const password2 = document.getElementById('auth-password2').value;
+    if (password !== password2) {
+      errEl.textContent = 'Пароли не совпадают'; errEl.style.display = 'block'; return;
+    }
+    const res = await api('/signup', 'POST', { email, password });
+    if (!res) { errEl.textContent = 'Ошибка сервера'; errEl.style.display = 'block'; return; }
+    if (res.detail === 'email_exists') {
+      errEl.textContent = 'Этот email уже зарегистрирован'; errEl.style.display = 'block'; return;
+    }
+    if (res.detail) { errEl.textContent = res.detail; errEl.style.display = 'block'; return; }
+    authToken = res.token;
+    authEmail = res.email;
+  } else {
+    const res = await api('/login', 'POST', { email, password });
+    if (!res) { errEl.textContent = 'Ошибка сервера'; errEl.style.display = 'block'; return; }
+    if (res.detail) { errEl.textContent = res.detail; errEl.style.display = 'block'; return; }
+    authToken = res.token;
+    authEmail = res.email;
+  }
+
+  localStorage.setItem('itstars_token', authToken);
+  localStorage.setItem('itstars_email', authEmail);
+  VK_ID = authEmail;
+
+  // Проверяем есть ли регистрация
+  const me = await api('/me', 'GET', null, authToken);
+  if (me && me.registered) userData = me;
+
+  showMainApp();
+}
+
+async function init() {
+  await loadUser();
+  renderHome();
+  renderContests();
+  renderAchievements();
+  renderProfile();
+}
+
+async function api(path, method='GET', body=null, token=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (token || authToken) opts.headers['Authorization'] = `Bearer ${token || authToken}`;
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(API + path, opts);
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+async function loadContests() {
+  const data = await api('/contests');
+  if (data) contests = data.contests;
+}
+
+async function loadAchievements() {
+  const data = await api('/achievements_list');
+  if (data) achievements = data.achievements;
+}
+
+async function loadUser() {
+  const data = await api('/participant/' + VK_ID);
+  if (data && data.registered) {
+    userData = data;
+    earnedAch = new Set(data.achievements || []);
+  }
+}
+
+async function loadStats() {
+  return await api('/stats');
+}
+
+// Navigation
+let currentTab = 'home';
+
+let tabHistory = ['home'];
+
+function goTab(tab) {
+  const prev = tabHistory[tabHistory.length - 1];
+  if (prev !== tab) tabHistory.push(tab);
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('s-' + tab).classList.remove('hidden');
+  const tabEl = document.getElementById('tab-' + tab);
+  if (tabEl) tabEl.classList.add('active');
+  currentTab = tab;
+
+  // Кнопка назад
+  const backBtn = document.getElementById('back-btn');
+  const titles = {home:'IT STARS 2026', contests:'Конкурсы', achievements:'Достижения', profile:'Профиль', reg:'Регистрация', success:'Готово!'};
+  const subs = {home:'Международный фестиваль', contests:'Все конкурсы', achievements:'Твои бейджи', profile:'Личный кабинет', reg:'Заполни форму', success:'Регистрация подтверждена'};
+  document.getElementById('header-title').textContent = titles[tab] || 'IT STARS 2026';
+  document.getElementById('header-sub').textContent = subs[tab] || '';
+  backBtn.style.display = tabHistory.length > 1 ? 'block' : 'none';
+
+  if (tab === 'profile') renderProfile();
+  if (tab === 'achievements') renderAchievements();
+  if (tab === 'home') renderHome();
+}
+
+function goBack() {
+  if (tabHistory.length > 1) {
+    tabHistory.pop();
+    const prev = tabHistory[tabHistory.length - 1];
+    tabHistory.pop(); // goTab добавит снова
+    goTab(prev);
+  }
+}
+
+function syncScroll(val) {
+  const el = document.getElementById('home-contests');
+  if (!el) return;
+  const maxScroll = el.scrollWidth - el.clientWidth;
+  el.scrollLeft = (val / 100) * maxScroll;
+}
+
+// Синхронизируем ползунок при скролле
+function initScrollSync() {
+  const el = document.getElementById('home-contests');
+  const range = document.getElementById('contest-range');
+  if (!el || !range) return;
+  el.addEventListener('scroll', () => {
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll > 0) range.value = (el.scrollLeft / maxScroll) * 100;
+  });
+}
+
+function goReg() {
+  if (userData) { goTab('profile'); return; }
+  document.querySelectorAll('.screen').forEach(s => { s.classList.add('hidden'); s.classList.remove('slide-left'); });
+  document.getElementById('s-reg').classList.remove('hidden');
+  buildContestPicker();
+  // Обновляем picker когда меняется класс
+  const gradeInput = document.getElementById('f-grade');
+  gradeInput.oninput = () => buildContestPicker();
+}
+
+// Render home
+function renderHome() {
+  const btn = document.getElementById('hero-btn');
+  if (userData) { btn.textContent = '👤 Мой профиль'; btn.onclick = () => goTab('profile'); }
+  else { btn.textContent = '🚀 Зарегистрироваться'; btn.onclick = goReg; }
+
+  api('/stats').then(data => {
+    if (!data) return;
+    document.getElementById('hero-count').textContent = data.total;
+    document.getElementById('stat-total').textContent = data.total;
+    document.getElementById('stat-contests').textContent = contests.length || 10;
+    const hc = document.getElementById('home-contests');
+    hc.innerHTML = contests.map(c => {
+      const cnt = (data.by_contest.find(x => x.name === c.name) || {count:0}).count;
+      return `<div class="contest-card" onclick="goTab('contests')">
+        <div class="cc-emoji">${c.emoji}</div>
+        <div class="cc-name">${c.name}</div>
+        <div class="cc-grades">${c.grades}</div>
+        <div class="cc-count">${cnt} уч.</div>
+      </div>`;
+    }).join('');
+  });
+  updateAchBar();
+}
+
+// Render contests
+function renderContests() {
+  const list = document.getElementById('contests-list');
+  list.innerHTML = contests.map(c => `
+    <div class="contest-detail">
+      <div class="cd-emoji">${c.emoji}</div>
+      <div class="cd-name">${c.name}</div>
+      <div class="cd-count">${c.grades}</div>
+      <div class="cd-desc">${c.desc}</div>
+    </div>
+  `).join('');
+}
+
+// Render achievements
+function renderAchievements() {
+  const list = document.getElementById('ach-list');
+  list.innerHTML = achievements.map(a => {
+    const earned = earnedAch.has(a.key);
+    const showSecret = a.secret && !earned;
+    const badgeCls = earned ? 'ab-done' : (a.secret ? 'ab-secret' : 'ab-lock');
+    const badgeText = earned ? 'Получено' : (a.secret ? 'Секрет' : 'Не получено');
+    const name = showSecret ? '???' : a.name;
+    const desc = showSecret ? 'Скрытое достижение — заработай чтобы узнать' : a.desc;
+    const emoji = showSecret ? '❓' : a.emoji;
+    const circleCls = earned ? 'ach-earned' : 'ach-locked';
+    return `<div class="ach-item">
+      <div class="ach-circle ${circleCls}">${emoji}</div>
+      <div style="flex:1"><div class="ach-name">${name}</div><div class="ach-desc">${desc}</div></div>
+      <span class="ach-badge ${badgeCls}">${badgeText}</span>
+    </div>`;
+  }).join('');
+  updateAchBar();
+}
+
+function updateAchBar() {
+  const count = earnedAch.size;
+  const total = achievements.length || 8;
+  const pct = Math.round(count / total * 100);
+  ['ach-bar-home','ach-bar2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.width = pct + '%';
+  });
+  ['ach-count-home','ach-count-label'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = count + ' / ' + total;
+  });
+}
+
+// Render profile
+async function renderProfile() {
+  const el = document.getElementById('profile-content');
+  if (userData) {
+    const initials = userData.full_name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const contestTags = userData.contests.map(c => `<span class="profile-contest-tag">${c}</span>`).join('');
+    const stats = await loadStats();
+    const participantList = stats ? stats.participants.map(p => {
+      const ini = p.full_name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      return `<div class="participant-item">
+        <div class="p-avatar">${ini}</div>
+        <div><div class="p-name">${p.full_name}</div><div class="p-info">${p.grade} · ${p.city}</div></div>
+      </div>`;
+    }).join('') : '';
+
+    el.innerHTML = `
+      <div class="profile-header">
+        <div class="profile-avatar">${initials}</div>
+        <div>
+          <div class="profile-name">${userData.full_name}</div>
+          <div class="profile-sub">${userData.grade} · ${userData.city}</div>
+          <div class="profile-contests">${contestTags}</div>
+        </div>
+      </div>
+      <div class="section-title">Меню</div>
+      <div class="menu-list">
+        <div class="menu-item" onclick="goTab('achievements')">
+          <div class="mi-icon mi-orange">🏅</div>
+          <div class="mi-text"><div class="mi-name">Достижения</div><div class="mi-sub">${earnedAch.size} из ${achievements.length} получено</div></div>
+          <div class="mi-arrow">›</div>
+        </div>
+        <div class="menu-item" onclick="goTab('contests')">
+          <div class="mi-icon mi-blue">🏆</div>
+          <div class="mi-text"><div class="mi-name">Конкурсы</div><div class="mi-sub">Посмотреть все</div></div>
+          <div class="mi-arrow">›</div>
+        </div>
+        <div class="menu-item" onclick="logout()" style="color:var(--red)">
+          <div class="mi-icon" style="background:#fff0f0">🚪</div>
+          <div class="mi-text"><div class="mi-name" style="color:var(--red)">Выйти</div><div class="mi-sub">Сменить аккаунт</div></div>
+        </div>
+      </div>
+      ${stats ? `
+      <div class="section-title">Все участники (${stats.total})</div>
+      <div class="stats-card">${participantList}</div>
+      ` : ''}
+    `;
+  } else {
+    el.innerHTML = `
+      <div style="padding:60px 24px;text-align:center">
+        <div style="font-size:64px;margin-bottom:16px">👤</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:8px">Ты не зарегистрирован</div>
+        <div style="font-size:14px;color:var(--text2);margin-bottom:24px">Зарегистрируйся чтобы участвовать</div>
+        <button class="btn btn-blue" onclick="goReg()">Зарегистрироваться</button>
+      </div>
+    `;
+  }
+}
+
+// Registration form
+function parseGrade(gradeStr) {
+  const match = gradeStr.match(/(\d+)/);
+  return match ? parseInt(match[1]) : null;
+}
+
+function isContestAvailable(contest, gradeStr) {
+  const grade = parseGrade(gradeStr);
+  if (!grade) return true;
+  const match = contest.grades.match(/(\d+)-(\d+)/);
+  if (!match) return true;
+  const min = parseInt(match[1]), max = parseInt(match[2]);
+  return grade >= min && grade <= max;
+}
+
+function buildContestPicker() {
+  const gradeStr = document.getElementById('f-grade').value.trim();
+  const el = document.getElementById('contest-picker');
+  el.innerHTML = contests.map(c => {
+    const available = isContestAvailable(c, gradeStr);
+    const isSelected = selectedContests.has(c.name);
+    return `<div class="cp-item${isSelected ? ' selected' : ''}${!available ? ' disabled' : ''}" 
+      id="cp-${c.id}" onclick="toggleContest('${c.id}','${c.name}')">
+      <div class="cp-emoji">${c.emoji}</div>
+      <div style="flex:1">
+        <div class="cp-name">${c.name}</div>
+        <div class="cp-grades">${c.grades}${!available ? ' — недоступно для вашего класса' : ''}</div>
+      </div>
+      <div class="cp-check" id="chk-${c.id}">${isSelected ? '✓' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleContest(id, name) {
+  if (selectedContests.has(name)) {
+    selectedContests.delete(name);
+    document.getElementById('cp-' + id).classList.remove('selected');
+    document.getElementById('chk-' + id).textContent = '';
+  } else {
+    selectedContests.add(name);
+    document.getElementById('cp-' + id).classList.add('selected');
+    document.getElementById('chk-' + id).textContent = '✓';
+  }
+}
+
+async function submitReg() {
+  const name = document.getElementById('f-name').value.trim();
+  const city = document.getElementById('f-city').value.trim();
+  const school = document.getElementById('f-school').value.trim();
+  const grade = document.getElementById('f-grade').value.trim();
+
+  // Клиентская валидация
+  if (!name || name.split(' ').filter(w => w.length >= 2).length < 2) {
+    showToast('⚠️', 'Введи имя и фамилию (2 слова)'); return;
+  }
+  if (!city || city.length < 2) {
+    showToast('⚠️', 'Введи страну и город'); return;
+  }
+  if (!school || school.length < 3) {
+    showToast('⚠️', 'Введи название школы'); return;
+  }
+  const gradeNum = parseGrade(grade);
+  if (!gradeNum || gradeNum < 1 || gradeNum > 11) {
+    showToast('⚠️', 'Класс: число от 1 до 11'); return;
+  }
+  if (selectedContests.size === 0) {
+    showToast('⚠️', 'Выбери хотя бы один конкурс!'); return;
+  }
+
+  // Fingerprint для защиты от мультирегистрации
+  const fp = btoa([navigator.language, screen.width, screen.height, navigator.hardwareConcurrency || 0].join('|')).slice(0, 16);
+
+  const data = await api('/register', 'POST', {
+    vk_id: authEmail || VK_ID, full_name: name, school, grade, city,
+    contests: Array.from(selectedContests),
+    fingerprint: fp
+  });
+
+  if (!data) { showToast('❌', 'Ошибка сервера'); return; }
+  if (data.detail === 'already_registered') { showToast('⚠️', 'Ты уже зарегистрирован!'); return; }
+  if (data.detail && data.detail.includes('Некорректные')) { showToast('⛔', data.detail); return; }
+
+  if (data.achievements) {
+    data.achievements.forEach(k => earnedAch.add(k));
+  }
+  await loadUser();
+
+  const contestText = Array.from(selectedContests).join(', ');
+  document.getElementById('success-title').textContent = `${name.split(' ')[0]}, ты участник! 🎉`;
+  document.getElementById('success-card').innerHTML = `
+    <div class="sc-row"><span class="sc-label">Имя</span><span class="sc-val">${name}</span></div>
+    <div class="sc-row"><span class="sc-label">Школа</span><span class="sc-val">${school}</span></div>
+    <div class="sc-row"><span class="sc-label">Класс</span><span class="sc-val">${grade}</span></div>
+    <div class="sc-row"><span class="sc-label">Город</span><span class="sc-val">${city}</span></div>
+    <div class="sc-row"><span class="sc-label">Конкурсы</span><span class="sc-val">${contestText}</span></div>
+  `;
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('s-success').classList.remove('hidden');
+  renderAchievements();
+  setTimeout(() => showToast('🎫', 'Достижение: Официальный участник!'), 800);
+}
+
+async function giveAch(key) {
+  if (earnedAch.has(key)) return;
+  const data = await api('/achievement', 'POST', { vk_id: VK_ID, key });
+  if (data && data.success) {
+    earnedAch.add(key);
+    const ach = achievements.find(a => a.key === key);
+    if (ach) showToast(ach.emoji, ach.name);
+    updateAchBar();
+    renderAchievements();
+  }
+}
+
+function showToast(icon, text) {
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-text').textContent = text;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Init contest picker on page load
+window.addEventListener('load', () => setTimeout(buildContestPicker, 500));
+</script>
+</body>
+</html>
