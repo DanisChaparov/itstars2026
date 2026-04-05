@@ -191,7 +191,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 </head>
 <body>
 <div class="app">
-  <div class="header" id="main-header">
+  <div class="header" id="main-header" style="display:none">
     <div id="back-btn" onclick="goBack()" style="display:none;cursor:pointer;padding:4px 8px 4px 0;font-size:20px;color:var(--blue)">‹</div>
     <div class="header-icon">⭐</div>
     <div>
@@ -201,6 +201,44 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
   </div>
 
   <div class="screens">
+
+    <!-- AUTH -->
+    <div class="screen" id="s-auth">
+      <div style="padding:40px 20px;display:flex;flex-direction:column;align-items:center;min-height:100vh">
+        <div style="font-size:48px;margin-bottom:12px">⭐</div>
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px;text-align:center">IT STARS 2026</div>
+        <div style="font-size:14px;color:var(--text2);margin-bottom:32px;text-align:center">Войди или создай аккаунт</div>
+
+        <!-- Tabs -->
+        <div style="display:flex;background:var(--bg);border-radius:12px;padding:4px;width:100%;margin-bottom:20px">
+          <div id="auth-tab-login" onclick="switchAuthTab('login')"
+            style="flex:1;padding:8px;border-radius:9px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;background:var(--white);color:var(--text)">
+            Войти
+          </div>
+          <div id="auth-tab-signup" onclick="switchAuthTab('signup')"
+            style="flex:1;padding:8px;border-radius:9px;text-align:center;font-size:14px;font-weight:700;cursor:pointer;color:var(--text2)">
+            Создать аккаунт
+          </div>
+        </div>
+
+        <div style="width:100%;display:flex;flex-direction:column;gap:10px">
+          <div class="field">
+            <div class="field-label">Email</div>
+            <input id="auth-email" placeholder="ivan@mail.ru" type="email" inputmode="email">
+          </div>
+          <div class="field">
+            <div class="field-label">Пароль</div>
+            <input id="auth-password" placeholder="Минимум 6 символов" type="password">
+          </div>
+          <div class="field" id="auth-password2-wrap" style="display:none">
+            <div class="field-label">Повтор пароля</div>
+            <input id="auth-password2" placeholder="Повтори пароль" type="password">
+          </div>
+          <button class="btn btn-blue" id="auth-btn" onclick="doAuth()">Войти</button>
+          <div id="auth-error" style="color:var(--red);font-size:13px;text-align:center;display:none"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- HOME -->
     <div class="screen" id="s-home">
@@ -235,22 +273,22 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
     <!-- REGISTRATION -->
     <div class="screen hidden" id="s-reg">
       <div class="form-wrap">
-        <div class="info-box">✓ Данные будут сохранены для фестиваля</div>
+        <div class="info-box">✓ Заполни все поля честно — данные проверяются</div>
         <div class="field">
           <div class="field-label">Имя и Фамилия</div>
           <input id="f-name" placeholder="Иван Иванов" type="text">
         </div>
         <div class="field">
-          <div class="field-label">Школа / Учебное заведение</div>
-          <input id="f-school" placeholder="Школа №1, г. Алматы">
-        </div>
-        <div class="field">
-          <div class="field-label">Класс / Курс</div>
-          <input id="f-grade" placeholder="10 класс">
-        </div>
-        <div class="field">
           <div class="field-label">Страна и город</div>
           <input id="f-city" placeholder="Казахстан, Алматы">
+        </div>
+        <div class="field">
+          <div class="field-label">Школа / Учебное заведение</div>
+          <input id="f-school" placeholder="Школа №1">
+        </div>
+        <div class="field">
+          <div class="field-label">Класс (цифра от 1 до 11)</div>
+          <input id="f-grade" placeholder="10" type="text" inputmode="numeric">
         </div>
         <div class="section-title" style="padding:8px 0 8px">Конкурсы — можно несколько</div>
         <div class="contest-picker" id="contest-picker"></div>
@@ -297,7 +335,7 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 
   </div>
 
-  <div class="tabbar">
+  <div class="tabbar" style="display:none">
     <div class="tab active" id="tab-home" onclick="goTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Главная</div></div>
     <div class="tab" id="tab-contests" onclick="goTab('contests')"><div class="tab-icon">🏆</div><div class="tab-label">Конкурсы</div></div>
     <div class="tab" id="tab-achievements" onclick="goTab('achievements')"><div class="tab-icon">🏅</div><div class="tab-label">Достижения</div></div>
@@ -311,12 +349,14 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 const API = window.location.origin + '/api';
 let VK_ID = null;
 let userData = null;
+let authToken = localStorage.getItem('itstars_token') || null;
+let authEmail = localStorage.getItem('itstars_email') || null;
 let contests = [];
 let achievements = [];
 let earnedAch = new Set();
 let selectedContests = new Set();
+let authMode = 'login';
 
-// Получаем VK ID
 async function getVkId() {
   try {
     if (window.vkBridge) {
@@ -324,35 +364,124 @@ async function getVkId() {
       return String(u.id);
     }
   } catch(e) {}
-  // Fallback — стабильный ID для теста (не случайный!)
-  let id = localStorage.getItem('itstars_test_id');
-  if (!id) {
-    id = 'test_' + Date.now();
-    localStorage.setItem('itstars_test_id', id);
-  }
-  return id;
+  return authEmail || 'guest_' + Date.now();
 }
 
 async function start() {
-  VK_ID = await getVkId();
-  await init();
+  await loadContests();
+  await loadAchievements();
+  // Проверяем сохранённый токен
+  if (authToken) {
+    const me = await api('/me', 'GET', null, authToken);
+    if (me && me.email) {
+      VK_ID = me.email;
+      if (me.registered) userData = me;
+      showMainApp();
+      return;
+    } else {
+      // Токен устарел
+      localStorage.removeItem('itstars_token');
+      localStorage.removeItem('itstars_email');
+      authToken = null;
+    }
+  }
+  // Показываем экран авторизации
+  showAuthScreen();
 }
 start();
 
+function showAuthScreen() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('s-auth').classList.remove('hidden');
+  document.getElementById('main-header').style.display = 'none';
+  document.querySelector('.tabbar').style.display = 'none';
+}
+
+function showMainApp() {
+  document.getElementById('main-header').style.display = 'flex';
+  document.querySelector('.tabbar').style.display = 'flex';
+  renderHome();
+  renderContests();
+  renderAchievements();
+  renderProfile();
+  goTab('home');
+  giveAch('first_step');
+  setTimeout(initScrollSync, 1000);
+}
+
+function logout() {
+  localStorage.removeItem('itstars_token');
+  localStorage.removeItem('itstars_email');
+  authToken = null; authEmail = null; VK_ID = null; userData = null;
+  earnedAch = new Set(); selectedContests = new Set();
+  showAuthScreen();
+}
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  const isLogin = mode === 'login';
+  document.getElementById('auth-tab-login').style.background = isLogin ? 'var(--white)' : 'transparent';
+  document.getElementById('auth-tab-login').style.color = isLogin ? 'var(--text)' : 'var(--text2)';
+  document.getElementById('auth-tab-signup').style.background = !isLogin ? 'var(--white)' : 'transparent';
+  document.getElementById('auth-tab-signup').style.color = !isLogin ? 'var(--text)' : 'var(--text2)';
+  document.getElementById('auth-password2-wrap').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('auth-btn').textContent = isLogin ? 'Войти' : 'Создать аккаунт';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function doAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.style.display = 'none';
+
+  if (!email || !password) {
+    errEl.textContent = 'Заполни все поля'; errEl.style.display = 'block'; return;
+  }
+
+  if (authMode === 'signup') {
+    const password2 = document.getElementById('auth-password2').value;
+    if (password !== password2) {
+      errEl.textContent = 'Пароли не совпадают'; errEl.style.display = 'block'; return;
+    }
+    const res = await api('/signup', 'POST', { email, password });
+    if (!res) { errEl.textContent = 'Ошибка сервера'; errEl.style.display = 'block'; return; }
+    if (res.detail === 'email_exists') {
+      errEl.textContent = 'Этот email уже зарегистрирован'; errEl.style.display = 'block'; return;
+    }
+    if (res.detail) { errEl.textContent = res.detail; errEl.style.display = 'block'; return; }
+    authToken = res.token;
+    authEmail = res.email;
+  } else {
+    const res = await api('/login', 'POST', { email, password });
+    if (!res) { errEl.textContent = 'Ошибка сервера'; errEl.style.display = 'block'; return; }
+    if (res.detail) { errEl.textContent = res.detail; errEl.style.display = 'block'; return; }
+    authToken = res.token;
+    authEmail = res.email;
+  }
+
+  localStorage.setItem('itstars_token', authToken);
+  localStorage.setItem('itstars_email', authEmail);
+  VK_ID = authEmail;
+
+  // Проверяем есть ли регистрация
+  const me = await api('/me', 'GET', null, authToken);
+  if (me && me.registered) userData = me;
+
+  showMainApp();
+}
+
 async function init() {
-  await loadContests();
-  await loadAchievements();
   await loadUser();
   renderHome();
   renderContests();
   renderAchievements();
   renderProfile();
-  giveAch('first_step');
-  setTimeout(initScrollSync, 1000);
 }
 
-async function api(path, method='GET', body=null) {
+async function api(path, method='GET', body=null, token=null) {
   const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (token || authToken) opts.headers['Authorization'] = `Bearer ${token || authToken}`;
   if (body) opts.body = JSON.stringify(body);
   try {
     const r = await fetch(API + path, opts);
@@ -556,6 +685,10 @@ async function renderProfile() {
           <div class="mi-text"><div class="mi-name">Конкурсы</div><div class="mi-sub">Посмотреть все</div></div>
           <div class="mi-arrow">›</div>
         </div>
+        <div class="menu-item" onclick="logout()" style="color:var(--red)">
+          <div class="mi-icon" style="background:#fff0f0">🚪</div>
+          <div class="mi-text"><div class="mi-name" style="color:var(--red)">Выйти</div><div class="mi-sub">Сменить аккаунт</div></div>
+        </div>
       </div>
       ${stats ? `
       <div class="section-title">Все участники (${stats.total})</div>
@@ -621,19 +754,40 @@ function toggleContest(id, name) {
 
 async function submitReg() {
   const name = document.getElementById('f-name').value.trim();
+  const city = document.getElementById('f-city').value.trim();
   const school = document.getElementById('f-school').value.trim();
   const grade = document.getElementById('f-grade').value.trim();
-  const city = document.getElementById('f-city').value.trim();
-  if (!name || !school || !grade || !city) { showToast('⚠️', 'Заполни все поля!'); return; }
-  if (selectedContests.size === 0) { showToast('⚠️', 'Выбери хотя бы один конкурс!'); return; }
+
+  // Клиентская валидация
+  if (!name || name.split(' ').filter(w => w.length >= 2).length < 2) {
+    showToast('⚠️', 'Введи имя и фамилию (2 слова)'); return;
+  }
+  if (!city || city.length < 2) {
+    showToast('⚠️', 'Введи страну и город'); return;
+  }
+  if (!school || school.length < 3) {
+    showToast('⚠️', 'Введи название школы'); return;
+  }
+  const gradeNum = parseGrade(grade);
+  if (!gradeNum || gradeNum < 1 || gradeNum > 11) {
+    showToast('⚠️', 'Класс: число от 1 до 11'); return;
+  }
+  if (selectedContests.size === 0) {
+    showToast('⚠️', 'Выбери хотя бы один конкурс!'); return;
+  }
+
+  // Fingerprint для защиты от мультирегистрации
+  const fp = btoa([navigator.language, screen.width, screen.height, navigator.hardwareConcurrency || 0].join('|')).slice(0, 16);
 
   const data = await api('/register', 'POST', {
-    vk_id: VK_ID, full_name: name, school, grade, city,
-    contests: Array.from(selectedContests)
+    vk_id: authEmail || VK_ID, full_name: name, school, grade, city,
+    contests: Array.from(selectedContests),
+    fingerprint: fp
   });
 
   if (!data) { showToast('❌', 'Ошибка сервера'); return; }
   if (data.detail === 'already_registered') { showToast('⚠️', 'Ты уже зарегистрирован!'); return; }
+  if (data.detail && data.detail.includes('Некорректные')) { showToast('⛔', data.detail); return; }
 
   if (data.achievements) {
     data.achievements.forEach(k => earnedAch.add(k));
