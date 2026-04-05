@@ -146,7 +146,7 @@ def is_valid_city(text: str) -> tuple:
                 return True, ""
     return False, "Город не найден. Напиши страну и город: Казахстан, Алматы"
 
-
+def validate_registration(full_name, school, grade, city, contests):
     # Имя — минимум 2 слова
     words = [w for w in full_name.strip().split() if len(w) >= 2]
     if len(words) < 2:
