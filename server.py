@@ -160,14 +160,9 @@ def validate_registration(full_name, school, grade, city, contests):
     m = re.search(r'\b(\d+)\b', grade)
     if not m or not (1 <= int(m.group(1)) <= 11):
         return "Класс: введи число от 1 до 11"
-    # Школа — минимум 3 символа, должен быть номер или ключевое слово без номера
-    if len(school.strip()) < 3 or not any(c.isalpha() for c in school):
-        return "Введи название школы (минимум 3 символа)"
-    school_lower = school.lower()
-    has_number = any(c.isdigit() for c in school)
-    no_number_ok = any(kw in school_lower for kw in ['нис','bil','бил','назарбаев','nis','зияткер','дарын','болашак'])
-    if not has_number and not no_number_ok:
-        return "Укажи номер школы (например: Школа №1, Гимназия 5)"
+    # Школа — минимум 5 символов с буквами
+    if len(school.strip()) < 5 or not any(c.isalpha() for c in school):
+        return "Введи полное название школы (минимум 5 символов)"
     # Город — должна быть запятая (страна, город)
     if ',' not in city:
         return "Напиши страну и город через запятую: Казахстан, Алматы"
