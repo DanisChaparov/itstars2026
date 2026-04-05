@@ -43,6 +43,31 @@ ACHIEVEMENTS = [
     {"key": "all_contests", "emoji": "⭐", "name": "Звезда фестиваля",      "desc": "Записался на все конкурсы",    "secret": True},
 ]
 
+VALID_CITIES = {
+    "алматы","нур-султан","астана","нурсултан","шымкент","актобе","тараз",
+    "павлодар","усть-каменогорск","семей","атырау","костанай","кызылорда",
+    "уральск","петропавловск","актау","темиртау","туркестан","кокшетау",
+    "талдыкорган","экибастуз","рудный","жезказган","балхаш","сатпаев",
+    "кентау","жанаозен","степногорск","щучинск","аксай","караганда",
+    "москва","санкт-петербург","новосибирск","екатеринбург","казань",
+    "нижний новгород","челябинск","самара","омск","ростов-на-дону","уфа",
+    "красноярск","пермь","воронеж","волгоград","краснодар","саратов","тюмень",
+    "тольятти","ижевск","барнаул","иркутск","ульяновск","хабаровск","ярославль",
+    "владивосток","махачкала","томск","оренбург","кемерово","новокузнецк",
+    "рязань","астрахань","набережные челны","пенза","липецк","тула","киров",
+    "чебоксары","калининград","брянск","курск","иваново","магнитогорск","тверь",
+    "ставрополь","белгород","сочи","симферополь","нижний тагил","нижневартовск",
+    "минск","гомель","могилев","витебск","гродно","брест","бобруйск","барановичи",
+    "баку","гянджа","сумгайыт","мингечевир","нахчыван","ленкорань",
+    "бишкек","ош","джалал-абад","каракол","токмок",
+    "ташкент","самарканд","наманган","андижан","фергана","бухара",
+    "душанбе","худжанд","куляб",
+    "ашхабад","туркменабат","мары","дашогуз",
+    "ереван","гюмри","ванадзор",
+    "тбилиси","кутаиси","батуми","рустави",
+    "киев","харьков","одесса","днепр","запорожье","львов",
+}
+
 def get_db():
     conn = sqlite3.connect("itstars.db")
     conn.row_factory = sqlite3.Row
@@ -63,14 +88,10 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         vk_id TEXT, achievement_key TEXT, earned_at TEXT,
         UNIQUE(vk_id, achievement_key))""")
-    # Миграции
     for col in [("school","TEXT DEFAULT ''"), ("fingerprint","TEXT DEFAULT ''")]:
         try:
             c.execute(f"ALTER TABLE participants ADD COLUMN {col[0]} {col[1]}")
         except: pass
-    try:
-        c.execute("ALTER TABLE users ADD COLUMN created_at TEXT")
-    except: pass
     conn.commit(); conn.close()
 
 def hash_password(p): return hashlib.sha256(p.encode()).hexdigest()
@@ -102,52 +123,20 @@ def get_achievements(vk_id):
     rows = c.fetchall(); conn.close()
     return [r[0] for r in rows]
 
-# ─── Валидация ────────────────────────────────────────────────────────────────
-VALID_CITIES = {
-    "алматы","нур-султан","астана","нурсултан","шымкент","актобе","тараз",
-    "павлодар","усть-каменогорск","семей","атырау","костанай","кызылорда",
-    "уральск","петропавловск","актау","темиртау","туркестан","кокшетау",
-    "талдыкорган","экибастуз","рудный","жезказган","балхаш","сатпаев",
-    "кентау","жанаозен","степногорск","щучинск","аксай","караганда","карагандa",
-    "москва","санкт-петербург","новосибирск","екатеринбург","казань",
-    "нижний новгород","челябинск","самара","омск","ростов-на-дону","уфа",
-    "красноярск","пермь","воронеж","волгоград","краснодар","саратов","тюмень",
-    "тольятти","ижевск","барнаул","иркутск","ульяновск","хабаровск","ярославль",
-    "владивосток","махачкала","томск","оренбург","кемерово","новокузнецк",
-    "рязань","астрахань","набережные челны","пенза","липецк","тула","киров",
-    "чебоксары","калининград","брянск","курск","иваново","магнитогорск","тверь",
-    "ставрополь","белгород","сочи","симферополь","нижний тагил","нижневартовск",
-    "минск","гомель","могилёв","витебск","гродно","брест","бобруйск","барановичи",
-    "баку","гянджа","сумгайыт","мингечевир","нахчыван","ленкорань",
-    "бишкек","ош","джалал-абад","каракол","токмок",
-    "ташкент","самарканд","наманган","андижан","фергана","бухара",
-    "душанбе","худжанд","куляб",
-    "ашхабад","туркменабат","мары","дашогуз",
-    "ереван","гюмри","ванадзор",
-    "тбилиси","кутаиси","батуми","рустави",
-    "киев","харьков","одесса","днепр","запорожье","львов","николаев","херсон",
-}
-
-def is_valid_city(text: str) -> tuple:
+def is_valid_city(text):
     if not text or len(text.strip()) < 2:
         return False, "Введи страну и город"
-    if not any(c.isalpha() for c in text):
-        return False, "Город должен содержать буквы"
-    # Берём часть после запятой как город
-    parts = text.split(',')
-    city_part = parts[-1].strip().lower() if len(parts) > 1 else text.strip().lower()
-    # Очищаем от лишних символов
-    city_clean = city_part.replace('-', ' ').replace('ё', 'е').strip()
-    city_words = [w.strip() for w in city_clean.split() if len(w.strip()) >= 2]
-    # Только точное совпадение
+    if ',' not in text:
+        return False, "Напиши страну и город через запятую: Казахстан, Алматы"
+    city_part = text.split(',')[-1].strip().lower()
+    city_words = [w.strip() for w in city_part.replace('-', ' ').split() if len(w.strip()) >= 2]
     for word in city_words:
-        word_norm = word.replace('ё', 'е')
-        if word_norm in VALID_CITIES or word in VALID_CITIES:
+        if word in VALID_CITIES:
             return True, ""
     return False, "Город не найден. Напиши: Казахстан, Алматы"
 
 def validate_registration(full_name, school, grade, city, contests):
-    # Имя — минимум 2 слова, каждое с заглавной буквы
+    # Имя — минимум 2 слова с заглавной буквы
     words = [w for w in full_name.strip().split() if len(w) >= 2]
     if len(words) < 2:
         return "Введи имя и фамилию (2 слова)"
@@ -160,22 +149,17 @@ def validate_registration(full_name, school, grade, city, contests):
     m = re.search(r'\b(\d+)\b', grade)
     if not m or not (1 <= int(m.group(1)) <= 11):
         return "Класс: введи число от 1 до 11"
-    # Школа — минимум 5 символов с буквами
+    # Школа — минимум 5 символов
     if len(school.strip()) < 5 or not any(c.isalpha() for c in school):
         return "Введи полное название школы (минимум 5 символов)"
-    # Город — должна быть запятая (страна, город)
-    if ',' not in city:
-        return "Напиши страну и город через запятую: Казахстан, Алматы"
-    # Проверяем город по списку
+    # Город
     ok, msg = is_valid_city(city)
     if not ok:
         return msg
-    # Конкурсы
     if not contests:
         return "Выбери хотя бы один конкурс"
     return None
 
-# ─── Модели ───────────────────────────────────────────────────────────────────
 class AuthModel(BaseModel):
     email: str; password: str
 
@@ -186,7 +170,6 @@ class RegisterModel(BaseModel):
 class AchievementModel(BaseModel):
     vk_id: str; key: str
 
-# ─── Авторизация ──────────────────────────────────────────────────────────────
 @app.post("/api/signup")
 def api_signup(data: AuthModel):
     email = data.email.lower().strip()
@@ -234,7 +217,6 @@ def api_me(authorization: Optional[str] = Header(None)):
                        "achievements": get_achievements(user["email"])})
     return result
 
-# ─── API ──────────────────────────────────────────────────────────────────────
 @app.get("/api/contests")
 def api_contests(): return {"contests": CONTESTS}
 
@@ -309,17 +291,6 @@ def api_stats():
                    "count": contest_counts.get(c["name"], 0)} for c in CONTESTS]
     return {"total": total, "by_contest": by_contest, "by_city": by_city, "participants": participants}
 
-@app.get("/api/migrate")
-def api_migrate():
-    conn = get_db(); c = conn.cursor()
-    try:
-        c.execute("ALTER TABLE participants ADD COLUMN school TEXT DEFAULT ''")
-        conn.commit()
-        return {"success": True, "message": "OK"}
-    except Exception as e:
-        return {"success": False, "message": str(e)}
-    finally: conn.close()
-
 @app.get("/api/reset")
 def api_reset(key: str = ""):
     if key != "itstars2026admin":
@@ -329,6 +300,17 @@ def api_reset(key: str = ""):
     c.execute("DELETE FROM achievements")
     conn.commit(); conn.close()
     return {"success": True, "message": "База данных очищена"}
+
+@app.get("/api/migrate")
+def api_migrate():
+    conn = get_db(); c = conn.cursor()
+    try:
+        c.execute("ALTER TABLE participants ADD COLUMN school TEXT DEFAULT ''")
+        conn.commit()
+        return {"success": True}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
+    finally: conn.close()
 
 @app.get("/api/export")
 def api_export():
@@ -355,8 +337,7 @@ def api_export():
 
     for ri, row in enumerate(rows, 2):
         contests = json.loads(row["contests"]) if row["contests"] else []
-        school = row["school"] or ""
-        values = [ri-1, row["full_name"], school, row["grade"], row["city"], row["registered_at"]]
+        values = [ri-1, row["full_name"], row["school"] or "", row["grade"], row["city"], row["registered_at"]]
         for col, val in enumerate(values, 1):
             cell = ws.cell(row=ri, column=col, value=val)
             cell.alignment = Alignment(horizontal="left" if col==2 else "center", vertical="center")
@@ -389,6 +370,3 @@ if __name__ == "__main__":
     init_db()
     print("✅ Сервер запущен: http://localhost:8000")
     uvicorn.run(app, host="0.0.0.0", port=8000)
-
-
-# updated
