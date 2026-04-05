@@ -11,6 +11,11 @@ from typing import List, Optional
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+@app.on_event("startup")
+def startup():
+    init_db()
+
 app.mount("/app", StaticFiles(directory="miniapp", html=True), name="miniapp")
 
 CONTESTS = [
