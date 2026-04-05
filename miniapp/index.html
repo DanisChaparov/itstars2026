@@ -276,19 +276,19 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
         <div class="info-box">✓ Заполни все поля честно — данные проверяются</div>
         <div class="field">
           <div class="field-label">Имя и Фамилия</div>
-          <input id="f-name" placeholder="Иван Иванов" type="text">
+          <input id="f-name" placeholder="Иван Иванов" type="text" maxlength="50">
         </div>
         <div class="field">
           <div class="field-label">Страна и город</div>
-          <input id="f-city" placeholder="Казахстан, Алматы">
+          <input id="f-city" placeholder="Казахстан, Алматы" maxlength="50">
         </div>
         <div class="field">
           <div class="field-label">Школа / Учебное заведение</div>
-          <input id="f-school" placeholder="Школа №1">
+          <input id="f-school" placeholder="Школа №1" maxlength="60">
         </div>
         <div class="field">
           <div class="field-label">Класс (цифра от 1 до 11)</div>
-          <input id="f-grade" placeholder="10" type="text" inputmode="numeric">
+          <input id="f-grade" placeholder="10" type="text" inputmode="numeric" maxlength="2">
         </div>
         <div class="section-title" style="padding:8px 0 8px">Конкурсы — можно несколько</div>
         <div class="contest-picker" id="contest-picker"></div>
