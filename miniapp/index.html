@@ -304,9 +304,9 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
 
         <div class="field">
           <div class="field-label">Школа / Учебное заведение</div>
-          <input id="f-school" placeholder="Например: Школа №1 или Гимназия №5" maxlength="60"
+          <input id="f-school" placeholder="Школа имени Пушкина, Гимназия №5" maxlength="60"
             oninput="validateField(this, validateSchool)">
-          <div class="field-hint" id="hint-school">Укажи номер школы</div>
+          <div class="field-hint" id="hint-school">Минимум 5 символов</div>
         </div>
 
         <div class="field">
@@ -437,7 +437,6 @@ function showMainApp() {
   renderAchievements();
   renderProfile();
   goTab('home');
-  giveAch('first_step');
   setTimeout(initScrollSync, 1000);
 }
 
@@ -762,11 +761,7 @@ function validateCity(val) {
 }
 
 function validateSchool(val) {
-  if (!val || val.trim().length < 3) return {ok: false, msg: "Введи название школы"};
-  const hasNum = /\d/.test(val);
-  const hasKeyword = /школа|гимназия|лицей|колледж|мектеп|нис|бил|академия|центр|училище/i.test(val);
-  if (!hasNum && !hasKeyword)
-    return {ok: false, msg: "Укажи тип и номер: Школа №1, Гимназия №5..."};
+  if (!val || val.trim().length < 5) return {ok: false, msg: "Введи полное название школы (минимум 5 символов)"};
   return {ok: true, msg: "✓ Отлично"};
 }
 
