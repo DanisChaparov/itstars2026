@@ -394,27 +394,28 @@ async function getVkId() {
 }
 
 async function start() {
-  // Загружаем параллельно
-  const promises = [loadContests(), loadAchievements()];
-  if (authToken) promises.push(api('/me', 'GET', null, authToken));
-  const results = await Promise.all(promises);
+  await Promise.all([loadContests(), loadAchievements()]);
 
-  if (authToken) {
-    const me = results[2];
-    if (me && me.email) {
-      VK_ID = me.email;
-      authEmail = me.email;
-      if (me.registered) userData = me;
-      if (me.achievements) earnedAch = new Set(me.achievements);
-      showMainApp();
-      return;
-    } else {
-      localStorage.removeItem('itstars_token');
-      localStorage.removeItem('itstars_email');
-      authToken = null;
-    }
+  // Используем стабильный ID из localStorage
+  VK_ID = localStorage.getItem('itstars_uid');
+  if (!VK_ID) {
+    VK_ID = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2,6);
+    localStorage.setItem('itstars_uid', VK_ID);
   }
-  showAuthScreen();
+  authEmail = VK_ID;
+
+  // Пробуем VK Bridge
+  try {
+    if (window.vkBridge) {
+      const u = await vkBridge.send('VKWebAppGetUserInfo');
+      VK_ID = String(u.id);
+      authEmail = VK_ID;
+      localStorage.setItem('itstars_uid', VK_ID);
+    }
+  } catch(e) {}
+
+  await loadUser();
+  showMainApp();
 }
 start();
 
@@ -531,7 +532,7 @@ async function loadAchievements() {
 }
 
 async function loadUser() {
-  const id = authEmail || VK_ID;
+  const id = VK_ID;
   if (!id) return;
   const data = await api('/participant/' + encodeURIComponent(id));
   if (data && data.registered) {
@@ -882,7 +883,7 @@ async function submitReg() {
   if (selectedContests.size === 0) { showToast('⚠️', 'Выбери хотя бы один конкурс!'); return; }
 
   const fp = btoa([navigator.language, screen.width, screen.height].join('|')).slice(0, 16);
-  const userId = authEmail || VK_ID;
+  const userId = VK_ID;
 
   const data = await api('/register', 'POST', {
     vk_id: userId, full_name: name, school, grade, city,
@@ -918,7 +919,7 @@ async function submitReg() {
 
 async function giveAch(key) {
   if (earnedAch.has(key)) return;
-  const userId = authEmail || VK_ID;
+  const userId = VK_ID;
   if (!userId) return;
   const data = await api('/achievement', 'POST', { vk_id: userId, key });
   if (data && data.success) {
