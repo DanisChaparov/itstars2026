@@ -328,7 +328,7 @@ def api_export():
     thin = Border(left=Side(style="thin", color="D0D8F0"), right=Side(style="thin", color="D0D8F0"),
                   top=Side(style="thin", color="D0D8F0"), bottom=Side(style="thin", color="D0D8F0"))
 
-    base_cols = ["№", "Имя и Фамилия", "Школа", "Класс", "Страна / Город", "Дата регистрации"]
+    base_cols = ["№", "Имя и Фамилия", "Школа", "Класс", "Страна", "Город"]
     headers = base_cols + [f"{c['emoji']} {c['name']}\n({c['grades']})" for c in CONTESTS]
     for col, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col, value=h)
@@ -337,7 +337,15 @@ def api_export():
 
     for ri, row in enumerate(rows, 2):
         contests = json.loads(row["contests"]) if row["contests"] else []
-        values = [ri-1, row["full_name"], row["school"] or "", row["grade"], row["city"], row["registered_at"]]
+        # Разделяем страну и город
+        city_raw = row["city"] or ""
+        if ',' in city_raw:
+            country = city_raw.split(',')[0].strip()
+            city = city_raw.split(',', 1)[1].strip()
+        else:
+            country = ""
+            city = city_raw
+        values = [ri-1, row["full_name"], row["school"] or "", row["grade"], country, city]
         for col, val in enumerate(values, 1):
             cell = ws.cell(row=ri, column=col, value=val)
             cell.alignment = Alignment(horizontal="left" if col==2 else "center", vertical="center")
