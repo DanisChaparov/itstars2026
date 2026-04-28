@@ -131,7 +131,7 @@ def handle_message(vk, user_id, text):
         if registered:
             send(vk, user_id, "✅ Ты уже зарегистрирован!", main_keyboard(True)); return
         set_state(user_id, "reg_name")
-        send(vk, user_id, "📝 Шаг 1/4 — Напиши Имя и Фамилию:"); return
+        send(vk, user_id, "📝 Шаг 1/4 — Напиши Фамилию и Имя:\n\n⚠️ Сначала ФАМИЛИЯ, потом ИМЯ\nПример: Иванов Иван"); return
 
     if state == "reg_name":
         if len(text) < 3: send(vk, user_id, "⚠️ Слишком короткое. Напиши полностью:"); return
