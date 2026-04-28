@@ -288,11 +288,11 @@ body { font-family: var(--font); background: var(--bg); color: var(--text); font
       <div class="form-wrap">
         <div class="info-box">📋 Заполняй внимательно — данные пойдут в официальный список участников</div>
 
-        <div class="field">
-          <div class="field-label">Имя и Фамилия</div>
-          <input id="f-name" placeholder="Например: Иван Иванов" type="text" maxlength="50"
-            oninput="validateField(this, validateName)">
-          <div class="field-hint" id="hint-name">Только буквы, минимум 2 слова</div>
+      <div class="field">
+        <div class="field-label">Фамилия и Имя</div>
+        <input id="f-name" placeholder="Например: Иванов Иван" type="text" maxlength="50"
+          oninput="validateField(this, validateName)">
+        <div class="field-hint" id="hint-name">⚠️ Сначала ФАМИЛИЯ, потом ИМЯ — через пробел</div>
         </div>
 
         <div class="field">
