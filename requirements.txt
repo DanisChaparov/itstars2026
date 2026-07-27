@@ -3,4 +3,4 @@ uvicorn
 python-dotenv
 vk_api
 openpyxl
-aiofiles
+
