@@ -13,11 +13,7 @@ GROUP_ID = int(os.getenv("VK_GROUP_ID", 237296832))
 
 
 def init_db():
-    conn = sqlite3.connect("itstars.db")
-    c = conn.cursor()
-    c.execute("""CREATE TABLE IF NOT EXISTS participants (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        vk_id TEXT UNIQUE, full_name TEXT, grade TEXT,
+de TEXT,
         city TEXT, contests TEXT, registered_at TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS states (
         vk_id TEXT PRIMARY KEY, state TEXT, data TEXT)""")
